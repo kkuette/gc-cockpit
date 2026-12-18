@@ -1,0 +1,54 @@
+{
+  "port": 8790,
+  "ecoute": "127.0.0.1",
+  "relais": [
+    "127.0.0.1"
+  ],
+  "noms": [
+    "cockpit.exemple.internal"
+  ],
+  "relais_jeton_fichier": "/relais/jeton",
+  "utilisateurs": [
+    "<identite>"
+  ],
+  "sources_modules": [
+    "/depot/modules"
+  ],
+  "modules": [
+    "city",
+    "maire",
+    "planches"
+  ],
+  "city": {
+    "api": "http://ville-miroir-api:8372",
+    "city": "ville-miroir",
+    "destinataires": [
+      "maire-factice",
+      "human"
+    ]
+  },
+  "maire": {
+    "api": "http://ville-miroir-api:8372",
+    "city": "ville-miroir",
+    "modele": "maire-factice",
+    "acces": [
+      "/usr/local/bin/kubectl",
+      "exec",
+      "-i",
+      "-n",
+      "miroir",
+      "pod-du-maire",
+      "-c",
+      "agent",
+      "--"
+    ],
+    "tmux": "/tmp/tmux-10001/default",
+    "crochets": "/workspace/.cockpit/crochets",
+    "transcripts": "/gc/home/.claude/projects",
+    "racine": "/workspace",
+    "sessions": ""
+  },
+  "planches": {
+    "dossier": "/workspace/.cockpit/planches"
+  }
+}

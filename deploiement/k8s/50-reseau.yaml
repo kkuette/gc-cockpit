@@ -1,0 +1,81 @@
+# Réseau : le Service de l'entrée web et la NetworkPolicy du cockpit. Le Service de l'API du superviseur n'est plus ici : l'opérateur le
+# crée lui-même (`<ville>-api`) quand la `City` porte `spec.supervisor.api` (deploiement/city-api.exemple.yaml).
+#
+# Noms d'exemple à remplacer (docs/deploiement-k8s.md, §1) :
+#   miroir            l'espace de noms de la ville
+#   ville-miroir      le nom de la `City` (le Service `ville-miroir-api` que l'opérateur crée est celui que le cockpit appelle)
+#   kube-system / traefik      l'espace de noms et le pod de l'entrée web du cluster (k3s : Traefik dans kube-system)
+#   10.0.0.10/32      l'adresse RÉELLE du serveur d'API (`kubectl get endpoints kubernetes -o wide`), port 6443 sur k3s
+#
+# 1. Service `gc-cockpit` : ClusterIP vers le relais (8080). Jamais vers le cockpit (il n'écoute que sur la boucle locale).
+apiVersion: v1
+kind: Service
+metadata:
+  name: gc-cockpit
+  namespace: miroir
+  labels: {app.kubernetes.io/name: gc-cockpit, app.kubernetes.io/part-of: gc-cockpit}
+spec:
+  type: ClusterIP
+  selector: {app.kubernetes.io/name: gc-cockpit}
+  ports: [{name: web, port: 80, targetPort: web, protocol: TCP}]
+---
+# 2. NetworkPolicy du cockpit.
+# Entrée : seulement l'entrée web du cluster, seulement vers le relais (8080). C'est ce qui rend l'identité sûre : le relais local
+# transmet `Remote-User` tel que l'entrée l'a posé, sans le contrôler (30-relais.yaml) ; tout pod qui joindrait le 8080 pourrait y
+# poser l'identité de son choix. Ni la ville, ni un autre pod de l'espace, ni un pod d'un autre espace ne doivent le joindre
+# (le sélecteur ci-dessous est un ET : l'espace de noms de l'entrée ET son étiquette ; vérification : docs/deploiement-k8s.md, V27).
+# Le port du cockpit (8790) n'est pas ouvert du tout : il n'écoute que sur la boucle locale du pod.
+# Sortie : DNS ; l'API du superviseur (8372) ; l'API de Kubernetes (pour `kubectl exec`). Rien d'autre : ni forge, ni Internet. C'est
+# pour cela que `tickets` et la mise à jour du cœur sont éteints dans la ville miroir (docs/deploiement-k8s.md, §3). Une instance de
+# production qui garde `tickets` ouvre la sortie vers SA forge, et seulement elle : règle commentée en fin de fichier (§9.4).
+# Les règles de NetworkPolicy S'ADDITIONNENT : une autre politique de l'espace de noms, plus large, rouvre ce que celle-ci ferme (sortie
+# vers Internet, entrée depuis d'autres pods). Cette politique ne prouve sa fermeture que dans un espace sans autre politique qui
+# sélectionne ce pod (docs/deploiement-k8s.md, V16).
+# Les sondes du kubelet partent du nœud : la plupart des CNI les laissent passer malgré cette politique, pas tous (un pod jamais
+# prêt : docs/deploiement-k8s.md, N16).
+# Le Job d'installation n'est PAS couvert (autres étiquettes) : il a besoin du registre npm.
+#
+# Côté superviseur, rien à poser ici : avec `spec.supervisor.api`, la NetworkPolicy `<ville>-supervisor` de l'opérateur n'admet sur le
+# port 8372 que les pairs listés (le pod du cockpit, par son étiquette), et sur 8080 le reste de l'espace de noms comme avant : un pod
+# de session n'atteint plus l'API. Un pod pair tout neuf est refusé quelques secondes, le temps que la règle le connaisse (docs, §3).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gc-cockpit
+  namespace: miroir
+  labels: {app.kubernetes.io/name: gc-cockpit, app.kubernetes.io/part-of: gc-cockpit}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: gc-cockpit}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: traefik}
+      ports: [{protocol: TCP, port: 8080}]
+  egress:
+    # DNS : le résolveur du cluster (kube-dns / CoreDNS ; un cache local de nœud serait une autre adresse : adapter).
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    # L'API du superviseur : le pod de la ville, port 8372 (la politique voit l'adresse du pod, après la traduction du Service).
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: gascity, app.kubernetes.io/instance: ville-miroir}
+      ports: [{protocol: TCP, port: 8372}]
+    # L'API de Kubernetes. La plupart des CNI appliquent la règle APRÈS avoir traduit l'adresse du Service `kubernetes` vers celle du
+    # serveur : c'est elle qu'il faut (`kubectl get endpoints kubernetes`, en /32). k3s : 6443 ; ailleurs souvent 443.
+    - to:
+        - ipBlock: {cidr: 10.0.0.10/32}
+      ports: [{protocol: TCP, port: 6443}, {protocol: TCP, port: 443}]
+    # Production, FACULTATIF : la forge du module `tickets` (lecture seule, GET) : son adresse en /32 et son port, rien de plus large (pas
+    # d'`ipBlock` 0.0.0.0/0). Sans cette règle, le module affiche une erreur de relevé et rien d'autre ne change. La mise à jour du cœur
+    # (`mise_a_jour`) reste éteinte : aucune route ne l'installe, elle ne ferait que lire GitLab, et se règle comme celle-ci si on la veut.
+    # - to:
+    #     - ipBlock: {cidr: 192.0.2.20/32}
+    #   ports: [{protocol: TCP, port: 443}]

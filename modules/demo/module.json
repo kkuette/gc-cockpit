@@ -1,0 +1,7 @@
+{
+  "nom": "demo",
+  "version": "0.1.0",
+  "description": "Module de démonstration : un sujet d'état, un journal, une source, deux commandes, un onglet et un tableau.",
+  "coeur": 1,
+  "onglets": [{ "id": "demo", "titre": "Démo" }]
+}

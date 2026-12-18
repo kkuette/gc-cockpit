@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<style>
+.lead{color:var(--muted);margin:0 0 var(--sp-3);max-width:780px}
+h2{font-size:var(--fs-body);margin:var(--sp-5) 0 var(--sp-2)}
+.expl{font-size:var(--fs-s);color:var(--muted);margin:0 0 var(--sp-3);max-width:780px}
+.ctl{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0 0 var(--sp-3)}
+.chip{display:inline-block;padding:4px 10px;border:1px solid var(--border);border-radius:999px;font-size:var(--fs-s);background:var(--surface-2);cursor:pointer}
+.chip.on{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.maquette{max-width:780px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);padding:var(--sp-4)}
+.pastille{display:inline-block;padding:0 7px;border-radius:5px;font-size:var(--fs-xs);background:color-mix(in srgb,var(--danger) 18%,var(--surface))}
+.cache{display:none!important}
+</style></head><body>
+<p class="lead">Révision 1. À partir de quel niveau une alerte de disque s'allume dans l'onglet City. Essaie les variantes, puis clique ce que tu gardes.</p>
+<h2>1. Seuil</h2>
+<p class="expl" data-ancre="principe · seuil unique">Un seuil unique pour tous les disques, relu avec le reste de l'onglet, toutes les 15 s.</p>
+<div class="ctl">
+  <span class="chip on" data-v="v:80" data-ancre="variante · seuil à 80 %">Seuil à 80 % (recommandée)</span>
+  <span class="chip" data-v="v:90" data-ancre="variante · seuil à 90 %">Seuil à 90 %</span>
+</div>
+<div class="maquette" data-ancre="maquette · liste des alertes">
+  <table>
+    <tr><th>Disque</th><th>Occupation</th><th>Alerte</th></tr>
+    <tr><td>données</td><td>86 %</td><td><span class="pastille" data-ancre="maquette · pastille">86 %</span></td></tr>
+    <tr><td>sauvegardes</td><td>42 %</td><td>—</td></tr>
+  </table>
+</div>
+<p class="note">Hors champ : l'historique des alertes.</p>
+<script>
+const maj=(v)=>{for(const e of document.querySelectorAll('[data-si]'))e.classList.toggle('cache',e.dataset.si!==v)};
+for(const c of document.querySelectorAll('.chip'))c.addEventListener('click',()=>{for(const x of c.parentElement.querySelectorAll('.chip'))x.classList.toggle('on',x===c);maj(c.dataset.v)});
+</script></body></html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<style>
+.lead{color:var(--muted);margin:0 0 var(--sp-3);max-width:780px}
+h2{font-size:var(--fs-body);margin:var(--sp-5) 0 var(--sp-2)}
+.expl{font-size:var(--fs-s);color:var(--muted);margin:0 0 var(--sp-3);max-width:780px}
+.ctl{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0 0 var(--sp-3)}
+.chip{display:inline-block;padding:4px 10px;border:1px solid var(--border);border-radius:999px;font-size:var(--fs-s);background:var(--surface-2);cursor:pointer}
+.chip.on{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.maquette{max-width:780px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);padding:var(--sp-4)}
+table{width:100%}
+.age{font-variant-numeric:tabular-nums;color:var(--muted)}
+.badge{display:inline-block;padding:0 7px;border-radius:5px;font-size:var(--fs-xs);background:var(--surface-2)}
+.bulle{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:6px;font-size:var(--fs-xs);background:var(--surface-2);box-shadow:var(--shadow)}
+.cache{display:none!important}
+</style></head><body>
+<p class="lead">Révision 1. Où afficher depuis combien de temps chaque session tourne, dans l'onglet City. Essaie les variantes, puis clique ce que tu gardes.</p>
+<h2>1. Âge des sessions</h2>
+<p class="expl" data-ancre="principe · âge depuis le démarrage">L'âge part du démarrage de la session (champ last_active de l'API de Gas City), rafraîchi avec le reste de l'onglet, toutes les 15 s.</p>
+<div class="ctl">
+  <span class="chip on" data-v="v:badge" data-ancre="variante · badge dans la carte">Badge dans la carte (recommandée)</span>
+  <span class="chip" data-v="v:col" data-ancre="variante · colonne à part">Colonne à part</span>
+  <span class="chip" data-v="v:bulle" data-ancre="variante · infobulle au survol">Infobulle au survol</span>
+</div>
+<div class="maquette">
+  <table>
+    <tr><th>Session</th><th>Travail</th><th data-si="v:col">Âge</th></tr>
+    <tr><td>mayor <span class="badge" data-si="v:badge">5412 s</span><span class="bulle" data-si="v:bulle">tourne depuis 5412 s</span></td><td>rig-alpha#7 · revue</td><td class="age" data-si="v:col" data-ancre="maquette · colonne âge">5412 s</td></tr>
+    <tr><td>gc.publisher-1 <span class="badge" data-si="v:badge">861 s</span><span class="bulle cache" data-si="v:bulle">tourne depuis 861 s</span></td><td>rig-beta#75 · publication</td><td class="age" data-si="v:col">861 s</td></tr>
+  </table>
+</div>
+<p class="note">Hors champ : l'âge des beads.</p>
+<script>
+const st={};for(const c of document.querySelectorAll('.chip.on')){const[k,v]=c.dataset.v.split(':');st[k]=v}
+const maj=()=>{for(const e of document.querySelectorAll('[data-si]')){const[k,v]=e.dataset.si.split(':');e.classList.toggle('cache',st[k]!==v)}};
+for(const c of document.querySelectorAll('.chip'))c.addEventListener('click',()=>{const[k,v]=c.dataset.v.split(':');for(const x of c.parentElement.querySelectorAll('.chip'))x.classList.toggle('on',x===c);st[k]=v;maj()});
+maj();
+</script></body></html>

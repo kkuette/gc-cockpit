@@ -1,0 +1,11 @@
+{
+  "nom": "questions",
+  "version": "0.2.0",
+  "coeur": 1,
+  "description": "Les questions que le maire pose au user, lues dans un fichier partagé avec l'écran F8 : on répond d'un côté ou de l'autre.",
+  "titre": "Questions du maire",
+  "onglets": [{ "id": "questions", "titre": "Questions" }],
+  "indicateur": { "sujet": "indicateur", "ancre": "questions" },
+  "requiert": ["fichier"],
+  "projets": true
+}

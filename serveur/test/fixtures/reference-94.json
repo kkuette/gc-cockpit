@@ -1,0 +1,782 @@
+{
+  "reference": "avant #94 : config à section `maire` seule, code de 181127c",
+  "interfaces": {
+    "planches": {
+      "nom": "planches",
+      "sujets": [
+        {
+          "nom": "liste",
+          "genre": "etat"
+        },
+        {
+          "nom": "coin",
+          "genre": "etat"
+        }
+      ],
+      "commandes": [
+        "commenter",
+        "resoudre",
+        "etat",
+        "ecrire_etat",
+        "envoyer_etat",
+        "adresse",
+        "versions"
+      ],
+      "sources": [],
+      "defauts": {
+        "dossier": "",
+        "aujourdhui": "aujourdhui"
+      }
+    },
+    "questions": {
+      "nom": "questions",
+      "sujets": [
+        {
+          "nom": "liste",
+          "genre": "etat"
+        },
+        {
+          "nom": "indicateur",
+          "genre": "etat"
+        },
+        {
+          "nom": "ecoute",
+          "genre": "etat"
+        }
+      ],
+      "commandes": [
+        "valider"
+      ],
+      "sources": [
+        {
+          "nom": "etat",
+          "cadence": 15
+        }
+      ],
+      "defauts": {
+        "fichier": "",
+        "commande": ""
+      }
+    },
+    "city": {
+      "nom": "city",
+      "sujets": [
+        {
+          "nom": "fils",
+          "genre": "etat"
+        }
+      ],
+      "commandes": [
+        "repondre"
+      ],
+      "sources": [
+        {
+          "nom": "etat",
+          "cadence": 15
+        },
+        {
+          "nom": "chaines",
+          "cadence": 15
+        },
+        {
+          "nom": "orders",
+          "cadence": 30
+        },
+        {
+          "nom": "lots",
+          "cadence": 30
+        }
+      ],
+      "defauts": {
+        "api": "http://127.0.0.1:8372",
+        "city": "",
+        "dashboard": "http://localhost:8372/",
+        "runs": 200,
+        "chaines": 20,
+        "phases": {},
+        "destinataires": [
+          "mayor",
+          "human"
+        ],
+        "seuil_min": 20,
+        "tickets": "tickets.donnees",
+        "chaines_fermees_heures": null,
+        "etat_cadence": 15,
+        "status_cadence": 30,
+        "status_delai": 120,
+        "suivi_racines": [],
+        "journaux_dossier": "",
+        "orders_cadence": 30,
+        "orders_city": [],
+        "orders_roles": {},
+        "prise": "^(\\S+#\\d+) : (.+) — prise en charge automatique$",
+        "orders_prises": 100,
+        "lots_fichier": "",
+        "lots_cadence": 30
+      }
+    }
+  },
+  "planches": {
+    "cli": [
+      {
+        "argv": [
+          "publier",
+          "<planche.html>",
+          "--titre",
+          "Planche A",
+          "--id",
+          "planche-a",
+          "--description",
+          "Une planche factice",
+          "--icone",
+          "graphe"
+        ],
+        "code": 0,
+        "sortie": [
+          "planche planche-a (révision 1) : http://localhost:8791/#planches/planche-a"
+        ]
+      },
+      {
+        "argv": [
+          "publier",
+          "<planche.html>",
+          "--titre",
+          "Aujourd'hui",
+          "--id",
+          "aujourdhui"
+        ],
+        "code": 0,
+        "sortie": [
+          "planche aujourdhui (révision 1) : http://localhost:8791/#planches/aujourdhui"
+        ]
+      },
+      {
+        "argv": [
+          "note",
+          "Première note du maire"
+        ],
+        "code": 0,
+        "sortie": [
+          "note ID8-1 ajoutée au coin du maire (planche aujourdhui)"
+        ]
+      },
+      {
+        "argv": [
+          "note",
+          "Seconde note du maire"
+        ],
+        "code": 0,
+        "sortie": [
+          "note ID8-2 ajoutée au coin du maire (planche aujourdhui)"
+        ]
+      },
+      {
+        "argv": [
+          "repondre",
+          "aujourdhui",
+          "Réponse du maire au commentaire"
+        ],
+        "code": 0,
+        "sortie": [
+          "réponse ajoutée au fil général de aujourdhui"
+        ]
+      }
+    ],
+    "metas": {
+      "planche-a": "{\"id\":\"planche-a\",\"titre\":\"Planche A\",\"cree\":1794389820,\"maj\":1794389820,\"rev\":1,\"description\":\"Une planche factice\",\"icone\":\"graphe\"}",
+      "aujourdhui": "{\"id\":\"aujourdhui\",\"titre\":\"Aujourd'hui\",\"cree\":1794389820,\"maj\":1794389820,\"rev\":1}"
+    },
+    "valeurs": {
+      "liste": {
+        "rev": 1,
+        "planches": [
+          {
+            "id": "aujourdhui",
+            "titre": "Aujourd'hui",
+            "cree": 1794389820,
+            "maj": 1794389820,
+            "rev": 1,
+            "epinglee": true,
+            "fil": [
+              {
+                "auteur": "user",
+                "texte": "Un commentaire du user",
+                "ts": 1794389820,
+                "rev": 1,
+                "ancres": [
+                  "barre A"
+                ],
+                "fil": "ID8-3"
+              },
+              {
+                "auteur": "maire",
+                "texte": "Réponse du maire au commentaire",
+                "ts": 1794389820,
+                "rev": 1
+              }
+            ]
+          },
+          {
+            "id": "planche-a",
+            "titre": "Planche A",
+            "cree": 1794389820,
+            "maj": 1794389820,
+            "rev": 1,
+            "description": "Une planche factice",
+            "icone": "graphe",
+            "fil": [
+              {
+                "auteur": "user",
+                "texte": "Premier du lot",
+                "ts": 1794389820,
+                "rev": 1,
+                "ancres": [
+                  "barre A"
+                ],
+                "lot": {
+                  "rang": 1,
+                  "taille": 3
+                },
+                "fil": "ID8-4"
+              },
+              {
+                "auteur": "user",
+                "texte": "Deuxième du lot",
+                "ts": 1794389820,
+                "rev": 1,
+                "lot": {
+                  "rang": 2,
+                  "taille": 3
+                },
+                "fil": "ID8-5"
+              },
+              {
+                "auteur": "user",
+                "texte": "Troisième du lot\nsur deux lignes",
+                "ts": 1794389820,
+                "rev": 1,
+                "ancres": [
+                  "barre A",
+                  "barre B"
+                ],
+                "lot": {
+                  "rang": 3,
+                  "taille": 3
+                },
+                "fil": "ID8-6"
+              }
+            ]
+          }
+        ]
+      },
+      "coin": {
+        "rev": 1,
+        "id": "aujourdhui",
+        "planche": {
+          "id": "aujourdhui",
+          "titre": "Aujourd'hui",
+          "cree": 1794389820,
+          "maj": 1794389820,
+          "rev": 1
+        },
+        "reponse": {
+          "auteur": "maire",
+          "texte": "Réponse du maire au commentaire",
+          "ts": 1794389820,
+          "rev": 1
+        },
+        "pastilles": [
+          [
+            "barre A",
+            "#1",
+            "ID8-3"
+          ]
+        ],
+        "notes": [
+          {
+            "id": "ID8-2",
+            "texte": "Seconde note du maire",
+            "ts": 1794389820
+          },
+          {
+            "id": "ID8-1",
+            "texte": "Première note du maire",
+            "ts": 1794389820
+          }
+        ],
+        "autres": 0
+      }
+    },
+    "appelsMaire": [
+      {
+        "commande": "maire.envoyer",
+        "args": {
+          "message": "[Planche aujourdhui « Aujourd'hui » · fil ID8-3 · point « barre A »] Un commentaire du user"
+        }
+      },
+      {
+        "commande": "maire.envoyer",
+        "args": {
+          "message": "[Planche planche-a « Planche A » · lot de 3 commentaires]\n1. fil ID8-4 · point « barre A » : Premier du lot\n2. fil ID8-5 · planche entière : Deuxième du lot\n3. fil ID8-6 · points « barre A », « barre B » : Troisième du lot\n   sur deux lignes"
+        }
+      },
+      {
+        "commande": "maire.envoyer",
+        "args": {
+          "message": "[Planche planche-a · état]\n- choix : \"b\"\n- coches : [\"x\",\"y\"]"
+        }
+      }
+    ]
+  },
+  "questions": {
+    "publies": {
+      "liste": {
+        "instance": "essai",
+        "questions": [
+          {
+            "n": 2,
+            "source": "maire",
+            "sujet": "Sujet factice",
+            "titre": "Question qui presse",
+            "ligne": "Sujet factice · Message factice · depuis 10h27 · presse",
+            "texte": "**Le contexte.**",
+            "presse": true,
+            "choix": [
+              [
+                "a",
+                "Oui"
+              ],
+              [
+                "b",
+                "Non"
+              ]
+            ],
+            "avis": "a",
+            "conseilLigne": "Conseil du maire : a — Pourquoi.",
+            "posee": 1794389220
+          },
+          {
+            "n": 1,
+            "source": "maire",
+            "sujet": "Sujet factice",
+            "titre": "Question 1",
+            "ligne": "Sujet factice · Message factice · depuis 10h27",
+            "texte": "**Le contexte.**",
+            "presse": false,
+            "choix": [
+              [
+                "a",
+                "Oui"
+              ],
+              [
+                "b",
+                "Non"
+              ]
+            ],
+            "avis": "a",
+            "conseilLigne": "Conseil du maire : a — Pourquoi.",
+            "posee": 1794389220
+          }
+        ],
+        "nonAffichees": {
+          "nombre": 0,
+          "ns": []
+        },
+        "illisible": null,
+        "historique": []
+      },
+      "indicateur": {
+        "compte": 2,
+        "texte": "2 questions · 1 presse",
+        "titre": "2 questions en attente, dont 1 qui presse",
+        "ton": "attention"
+      },
+      "ecoute": {
+        "connue": true,
+        "maireEcoute": true,
+        "aLire": 0
+      }
+    },
+    "ecoute": {
+      "maireEcoute": true,
+      "aLire": 0
+    },
+    "valider": {
+      "resultat": {
+        "statut": "envoyee",
+        "message": "✔ Envoyée au maire à 10h37 : 1 = a — Oui, comme proposé",
+        "n": 1,
+        "efface": true
+      },
+      "argv": [
+        "valider",
+        "1",
+        "--lettre",
+        "a",
+        "--ecran",
+        "cockpit"
+      ],
+      "entree": "Oui, comme proposé",
+      "clesAjouteesALEnvironnement": [
+        "QUESTIONS_DONNEES"
+      ]
+    },
+    "apres": {
+      "instance": "essai",
+      "questions": [
+        {
+          "n": 2,
+          "source": "maire",
+          "sujet": "Sujet factice",
+          "titre": "Question qui presse",
+          "ligne": "Sujet factice · Message factice · depuis 10h27 · presse",
+          "texte": "**Le contexte.**",
+          "presse": true,
+          "choix": [
+            [
+              "a",
+              "Oui"
+            ],
+            [
+              "b",
+              "Non"
+            ]
+          ],
+          "avis": "a",
+          "conseilLigne": "Conseil du maire : a — Pourquoi.",
+          "posee": 1794389220
+        },
+        {
+          "n": 1,
+          "source": "maire",
+          "sujet": "Sujet factice",
+          "titre": "Question 1",
+          "ligne": "Sujet factice · Message factice · depuis 10h27",
+          "texte": "**Le contexte.**",
+          "presse": false,
+          "choix": [
+            [
+              "a",
+              "Oui"
+            ],
+            [
+              "b",
+              "Non"
+            ]
+          ],
+          "avis": "a",
+          "conseilLigne": "Conseil du maire : a — Pourquoi.",
+          "posee": 1794389220
+        }
+      ],
+      "nonAffichees": {
+        "nombre": 0,
+        "ns": []
+      },
+      "illisible": null,
+      "historique": []
+    }
+  },
+  "city": {
+    "questions": [
+      {
+        "cle": "mail:ab-ml1",
+        "sorte": "bloquante",
+        "a": 1792572120000,
+        "chaine": "ab-r2",
+        "ticket": "groupe/depot#2",
+        "bloque": "implement",
+        "sansReponse": null,
+        "options": null,
+        "defaut": null,
+        "echeance": null,
+        "extrait": "Je reçois le verrou d'un lot au lieu d'une étape.\nQue dois-je faire ?",
+        "titre": "ab-s09 : verrou de lot reçu par un ouvrier",
+        "question": "ab-s09 : verrou de lot reçu par un ouvrier",
+        "auteur": {
+          "agent": "ouvrier-1",
+          "etape": "implement",
+          "bead": "ab-s09",
+          "canal": "mail"
+        },
+        "repondre": {
+          "genre": "maire",
+          "citation": "ab-s09 : verrou de lot reçu par un ouvrier (mail ab-ml1)"
+        }
+      },
+      {
+        "cle": "coincee:ab-r2",
+        "sorte": "coincee",
+        "a": 1792570200000,
+        "chaine": "ab-r2",
+        "ticket": "groupe/depot#2",
+        "bloque": "implement",
+        "sansReponse": null,
+        "options": null,
+        "defaut": null,
+        "echeance": null,
+        "extrait": null,
+        "titre": "sans mouvement depuis 35 min",
+        "question": "implement sans mouvement depuis 35 min",
+        "auteur": {
+          "agent": "ouvrier-1",
+          "etape": "implement",
+          "bead": null,
+          "canal": "chaine"
+        },
+        "repondre": {
+          "genre": "maire",
+          "citation": "groupe/depot#2 : implement sans mouvement depuis 35 min"
+        }
+      },
+      {
+        "cle": "confirmer:ab-r2:OQ-002",
+        "sorte": "confirmer",
+        "a": 1792569600000,
+        "chaine": "ab-r2",
+        "ticket": "groupe/depot#2",
+        "bloque": null,
+        "sansReponse": null,
+        "options": null,
+        "defaut": "Défaut retenu : 20 min sans mouvement.",
+        "echeance": "avant WI-2",
+        "extrait": "- **OQ-002 — Seuil d'alerte.** Défaut retenu : 20 min sans mouvement. Une étape longue par nature peut le dépasser.",
+        "titre": "OQ-002 Seuil d'alerte",
+        "question": "Seuil d'alerte",
+        "auteur": {
+          "agent": null,
+          "etape": "requirements",
+          "bead": null,
+          "canal": "exigences"
+        },
+        "repondre": {
+          "genre": "maire",
+          "citation": "groupe/depot#2 : OQ-002 : Seuil d'alerte"
+        },
+        "genre": "defaut",
+        "reponse": "20 min sans mouvement",
+        "vise": {
+          "lot": {
+            "rang": 2,
+            "total": 5,
+            "titre": "",
+            "etat": "a_venir"
+          }
+        },
+        "choisi": {
+          "agent": "ouvrier-1",
+          "a": 1792570140000
+        },
+        "source": "OQ-002",
+        "passee": false
+      },
+      {
+        "cle": "confirmer:ab-r2:H-2",
+        "sorte": "confirmer",
+        "a": 1792569600000,
+        "chaine": "ab-r2",
+        "ticket": "groupe/depot#2",
+        "bloque": null,
+        "sansReponse": "Si le sujet manque, les références s'affichent sans lien.",
+        "options": null,
+        "defaut": null,
+        "echeance": "avant WI-2",
+        "extrait": "- **H-2 — État lu côté page.** La page lit un sujet publié, sans dépendre d'un module. Si le sujet manque, les références s'affichent sans lien.",
+        "titre": "H-2 État lu côté page",
+        "question": "État lu côté page",
+        "auteur": {
+          "agent": null,
+          "etape": "plan",
+          "bead": null,
+          "canal": "plan"
+        },
+        "repondre": {
+          "genre": "maire",
+          "citation": "groupe/depot#2 : H-2 : État lu côté page"
+        },
+        "genre": "hypothese",
+        "reponse": "La page lit un sujet publié, sans dépendre d'un module. Si le sujet manque, les références s'affichent sans lien.",
+        "vise": {
+          "lot": {
+            "rang": 2,
+            "total": 5,
+            "titre": "",
+            "etat": "a_venir"
+          }
+        },
+        "choisi": {
+          "agent": "maitre",
+          "a": 1792570740000
+        },
+        "revue": 1792571040000,
+        "source": "H-2",
+        "passee": false
+      },
+      {
+        "cle": "confirmer:ab-r2:H-4",
+        "sorte": "confirmer",
+        "a": 1792569600000,
+        "chaine": "ab-r2",
+        "ticket": "groupe/depot#2",
+        "bloque": null,
+        "sansReponse": "Si la racine tarde à se fermer, la chaîne reste affichée.",
+        "options": null,
+        "defaut": null,
+        "echeance": "avant WI-2",
+        "extrait": "- **H-4 — Visibilité.** Une chaîne reste visible jusqu'à la fin de sa racine. Si la racine tarde à se fermer, la chaîne reste affichée.",
+        "titre": "H-4 Visibilité",
+        "question": "Visibilité",
+        "auteur": {
+          "agent": null,
+          "etape": "plan",
+          "bead": null,
+          "canal": "plan"
+        },
+        "repondre": {
+          "genre": "maire",
+          "citation": "groupe/depot#2 : H-4 : Visibilité"
+        },
+        "genre": "hypothese",
+        "reponse": "Une chaîne reste visible jusqu'à la fin de sa racine. Si la racine tarde à se fermer, la chaîne reste affichée.",
+        "vise": {
+          "lot": {
+            "rang": 2,
+            "total": 5,
+            "titre": "",
+            "etat": "a_venir"
+          }
+        },
+        "choisi": {
+          "agent": "maitre",
+          "a": 1792570740000
+        },
+        "revue": 1792571040000,
+        "source": "H-4",
+        "passee": false
+      },
+      {
+        "cle": "confirmer:ab-r2:OQ-001",
+        "sorte": "confirmer",
+        "a": 1792569600000,
+        "chaine": "ab-r2",
+        "ticket": "groupe/depot#2",
+        "bloque": null,
+        "sansReponse": null,
+        "options": null,
+        "defaut": "Défaut retenu : le module fournit la vue, et la page l'affiche par un mécanisme générique.",
+        "echeance": "avant WI-1",
+        "extrait": "- **OQ-001 — Où vit la vue.** Défaut retenu : le module fournit la vue, et la page l'affiche par un mécanisme générique. Le plan peut choisir plus simple.",
+        "titre": "OQ-001 Où vit la vue",
+        "question": "Où vit la vue",
+        "auteur": {
+          "agent": null,
+          "etape": "requirements",
+          "bead": null,
+          "canal": "exigences"
+        },
+        "repondre": {
+          "genre": "maire",
+          "citation": "groupe/depot#2 : OQ-001 : Où vit la vue"
+        },
+        "genre": "defaut",
+        "reponse": "le module fournit la vue, et la page l'affiche par un mécanisme générique",
+        "vise": {
+          "lot": {
+            "rang": 1,
+            "total": 5,
+            "titre": "",
+            "etat": "en_cours"
+          }
+        },
+        "choisi": {
+          "agent": "ouvrier-1",
+          "a": 1792570140000
+        },
+        "source": "OQ-001",
+        "passee": true
+      },
+      {
+        "cle": "confirmer:ab-r2:OQ-003",
+        "sorte": "confirmer",
+        "a": 1792569600000,
+        "chaine": "ab-r2",
+        "ticket": "groupe/depot#2",
+        "bloque": null,
+        "sansReponse": null,
+        "options": null,
+        "defaut": "Défaut retenu : une question est répondue dès qu'un mail du maire suit dans le même fil.",
+        "echeance": "avant l'implémentation",
+        "extrait": "- **OQ-003 — Réponse connue.**\n  Défaut retenu : une question est répondue dès qu'un mail du maire suit dans le même fil.\n  Une note sur le bead cité compte aussi.",
+        "titre": "OQ-003 Réponse connue",
+        "question": "Réponse connue",
+        "auteur": {
+          "agent": null,
+          "etape": "requirements",
+          "bead": null,
+          "canal": "exigences"
+        },
+        "repondre": {
+          "genre": "maire",
+          "citation": "groupe/depot#2 : OQ-003 : Réponse connue"
+        },
+        "genre": "defaut",
+        "reponse": "une question est répondue dès qu'un mail du maire suit dans le même fil",
+        "vise": {
+          "phase": "Implémentation",
+          "etat": "en_cours"
+        },
+        "choisi": {
+          "agent": "ouvrier-1",
+          "a": 1792570140000
+        },
+        "source": "OQ-003",
+        "passee": true
+      },
+      {
+        "cle": "confirmer:ab-r2:OQ-004",
+        "sorte": "confirmer",
+        "a": 1792569600000,
+        "chaine": "ab-r2",
+        "ticket": "groupe/depot#2",
+        "bloque": null,
+        "sansReponse": null,
+        "options": null,
+        "defaut": "Défaut retenu : l'adresse porte la citation, sans rien envoyer.",
+        "echeance": "avant l'implémentation",
+        "extrait": "- **OQ-004 — Citation dans la saisie.** Défaut retenu : l'adresse porte la citation, sans rien envoyer.",
+        "titre": "OQ-004 Citation dans la saisie",
+        "question": "Citation dans la saisie",
+        "auteur": {
+          "agent": null,
+          "etape": "requirements",
+          "bead": null,
+          "canal": "exigences"
+        },
+        "repondre": {
+          "genre": "maire",
+          "citation": "groupe/depot#2 : OQ-004 : Citation dans la saisie"
+        },
+        "genre": "defaut",
+        "reponse": "l'adresse porte la citation, sans rien envoyer",
+        "vise": {
+          "phase": "Implémentation",
+          "etat": "en_cours"
+        },
+        "choisi": {
+          "agent": "ouvrier-1",
+          "a": 1792570140000
+        },
+        "source": "OQ-004",
+        "passee": true
+      }
+    ],
+    "appelsMaire": [
+      {
+        "commande": "maire.envoyer",
+        "args": {
+          "message": "[Question confirmer:ab-r2:OQ-002 · groupe/depot#2 « Seuil d'alerte »] Plutôt la seconde option"
+        }
+      }
+    ]
+  }
+}

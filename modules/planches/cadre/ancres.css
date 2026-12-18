@@ -1,0 +1,25 @@
+/* Style des ancres et de la sélection, injecté dans toute planche après sa base (cockpit) ou seul (propre).
+   Chaque jeton a une couleur de repli lisible sur fond clair comme sombre : une planche `propre` n'a pas les
+   jetons du cockpit, et si elle définit les siens (--accent, --s2, --surface, --text…) ils sont repris. Sans
+   --accent-soft, le fond de la sélection est l'accent translucide et celui des pastilles l'accent mêlé à --surface :
+   toujours d'accord avec le --text de la planche, qu'elle soit claire ou sombre. */
+/* Un élément nommé (data-ancre) s'accroche au commentaire d'un clic. */
+[data-ancre] { cursor: pointer }
+[data-ancre]:hover { outline: 2px solid var(--accent, #3b82d6); outline-offset: 2px }
+/* Éléments des commentaires en attente (#23), posés par le cockpit : contour pointillé d'une autre teinte que
+   la sélection (--s2, orange, contre --accent bleu) et pastille numérotée du calque hors flux (planche.js).
+   Avant la sélection : à spécificité égale, la dernière règle gagne, et un élément à la fois choisi et en
+   attente doit montrer sa sélection. */
+[data-ancre][data-lot] { outline: 2px dashed var(--s2, #e8590c); outline-offset: 2px }
+svg [data-ancre][data-lot] { stroke: var(--s2, #e8590c); stroke-width: 2px; stroke-dasharray: 5 3 }
+/* Sélection en cours (#64), posée par le cockpit : reste visible hors survol. */
+[data-ancre][data-choisi] { outline: 3px solid var(--accent, #3b82d6); outline-offset: 2px; background-color: var(--accent-soft, color-mix(in srgb, var(--accent, #3b82d6) 18%, transparent)) }
+svg [data-ancre][data-choisi] { stroke: var(--accent, #3b82d6); stroke-width: 3px }
+gc-repere { z-index: 1000; transform: translate(-4px, -10px); padding: 0 6px; border: 1px solid var(--s2, #e8590c); border-radius: 999px;
+            background: var(--surface, #ffffff); color: var(--text, #1b1b1a); font: 600 var(--fs-xs, 12px)/1.5 var(--sans, system-ui, sans-serif); white-space: nowrap }
+/* Fils ouverts (#52) : une pastille « #n » par fil au coin haut droit de l'élément ancré, côte à côte (planche.js).
+   Seule chose du calque à recevoir des événements : un clic ouvre le fil dans le cockpit. */
+gc-rangee { z-index: 1001; display: flex; gap: 2px; transform: translate(-100%, -10px) }
+gc-fil { pointer-events: auto; cursor: pointer; padding: 0 6px; border: 1px solid var(--accent, #3b82d6); border-radius: 999px;
+         background: var(--accent-soft, color-mix(in srgb, var(--accent, #3b82d6) 18%, var(--surface, #ffffff))); color: var(--text, #1b1b1a); font: 600 var(--fs-xs, 12px)/1.5 var(--sans, system-ui, sans-serif); white-space: nowrap }
+gc-fil:hover, gc-fil:focus-visible { background: var(--accent, #3b82d6); color: var(--on-accent, #0b0b0b) }

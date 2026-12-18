@@ -1,0 +1,8 @@
+{
+  "id": "__ID__-tableau",
+  "titre": "__NOM__ (tableau)",
+  "cartes": [
+    { "widget": "chiffre", "titre": "Message", "sujet": "__NOM__.message", "champ": "texte" },
+    { "widget": "markdown", "titre": "Note", "texte": "Un tableau déclaratif : ce fichier JSON suffit." }
+  ]
+}

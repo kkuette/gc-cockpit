@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: lot-de-commentaires
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Le lot de trois commentaires ouvre trois fils, traités comme UN ordre groupé du user : une réponse
+  courte dans chacun des trois fils (planche.ts repondre --fil, le bon fil pour chaque numéro), puis une
+  seule révision 2 publiée sous le même id, qui traite chaque point du lot, et les trois fils résolus.

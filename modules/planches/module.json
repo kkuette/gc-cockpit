@@ -1,0 +1,9 @@
+{
+  "nom": "planches",
+  "version": "0.5.1",
+  "description": "Planches : visuels HTML publiés par le maire, isolés dans un cadre, commentés par le user (lots, fils) et relayés au maire de la planche ; état relu par le maire. Le coin du maire, en tête d'Aujourd'hui : planche épinglée et notes, un coin par maire.",
+  "coeur": 1,
+  "projets": true,
+  "onglets": [{ "id": "planches", "titre": "Planches", "panneau": "fixe" }],
+  "sections": [{ "id": "coin", "onglet": "aujourdhui", "titre": "Coin du maire", "place": "tete" }]
+}

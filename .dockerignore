@@ -1,0 +1,8 @@
+# Contexte de construction de l'image du cockpit (deploiement/Dockerfile) : le dépôt, sans ce qui se reconstruit ni ce qui est à la city.
+node_modules
+coque
+.claude
+.beads
+.gc
+.npm
+.verifie.json

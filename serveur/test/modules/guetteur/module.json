@@ -1,0 +1,1 @@
+{ "nom": "guetteur", "version": "0.0.1", "description": "Module de test (#111) : lit le signal de regard du cœur (ctx.regarde, ctx.surRegard) et fait lire à sa source un faux Gas City qui compte les requêtes.", "coeur": 1, "onglets": [] }

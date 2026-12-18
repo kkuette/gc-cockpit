@@ -1,0 +1,13 @@
+{
+  "nom": "maire",
+  "version": "0.24.1",
+  "description": "Conversation avec un ou plusieurs maires (par projet) : fil, outils façon CLI, écran interactif du terminal, file, tâches de fond, sous-agents, questions, approbations, pièces jointes.",
+  "coeur": 1,
+  "projets": true,
+  "onglets": [
+    { "id": "maire", "titre": "Maire", "panneau": "aucun" },
+    { "id": "maire-agent", "titre": "Sous-agent", "panneau": "fixe", "cache": true }
+  ],
+  "indicateur": { "sujet": "indicateur", "ancre": "maire/taches" },
+  "panneau": { "titre": "Maire" }
+}

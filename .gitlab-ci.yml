@@ -1,0 +1,227 @@
+# CI gc-cockpit : lint, tests, construction, sur l'image Node épinglée (même version que .nvmrc).
+# Une seule pipeline par MR, qui porte tous les jobs (#123) ; la pipeline de `main` reste celle de la poussée. Une branche sans MR n'a pas de pipeline.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+stages: [verifier, image]
+
+default:
+  image: node:22.23.2-bookworm-slim
+  interruptible: true
+  timeout: 15 minutes # un job qui ne se termine pas ne retient pas le seul runner
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+  before_script:
+    - test "v$(cat .nvmrc)" = "$(node -v)"
+    - npm ci --cache .npm --prefer-offline --no-audit --no-fund
+
+lint:
+  stage: verifier
+  script:
+    - npm run lint
+
+# Deux cœurs demandés : le job pèse face aux autres pods du nœud.
+# Même groupe de ressources sur tous les pipelines : leurs essais ne se jouent pas de front.
+tests:
+  stage: verifier
+  resource_group: tests
+  variables:
+    KUBERNETES_CPU_REQUEST: "2"
+  script:
+    # git : les tests de la version installée (instance.test.ts) lisent de vrais dépôts. Dans script:, pas before_script: celui du job remplacerait
+    # celui de default (npm ci). Sans git ils se sautent hors CI (gate d'installation) ; en CI (CI=true) ils échouent, la preuve ne disparaît pas. L'image node:22.23.2-bookworm, non slim, l'embarque (image plus grosse).
+    - DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends git
+    - npm test
+
+# La garde « un essai de module ne lit que le module » (#118) : les essais de chaque module rejoués dans une copie du module seul, comme à l'installation.
+# Hors de `npm test` (R-1) : elle ne se joue pas en parallèle de la suite ni dans l'installeur hors conteneur. `npm run test:modules-isoles` joue UN fichier
+# à la fois (--test-concurrency=1), chacun borné (--test-timeout=120000), jamais --test-force-exit. Ni manuel, ni `allow_failure`, ni `rules` : une fusion exige
+# ce job vert (`serveur/test/garde-des-modules.test.ts`, joué par `npm test`, le garde). Les jobs d'un même stage partent ensemble sur le runner : `needs: [tests]`
+# (R-4) fait partir la garde APRÈS la fin des essais ordinaires, sans changer de stage, pour qu'elle ne les charge jamais (un essai sensible au temps a rougi
+# sous cette charge croisée, pipeline 7245). Durée mesurée : 192 s (pipeline 7246, alors en parallèle des autres jobs) ; borne 10 minutes.
+modules-isoles:
+  stage: verifier
+  needs: [tests]
+  timeout: 10 minutes
+  resource_group: tests
+  variables:
+    KUBERNETES_CPU_REQUEST: "2"
+  script:
+    # git : un essai de module peut lire un vrai dépôt (voir `tests`) ; dans script:, pas before_script: (celui de default fait `npm ci`).
+    - DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends git
+    - npm run test:modules-isoles
+
+# Le cliquet d'entretien (#123), sur les MR et sur main : la MR fusionnée avec la pointe de main, script et mesures lus dans main.
+# Raccourci assumé (règle 7, ticket #141) : python3 n'est pas épinglé, installé par apt-get à chaque exécution ; l'image dédiée
+# avec python3 est demandée par #141 (règle 13).
+# Même groupe de ressources que les essais (#133) : jamais en même temps qu'eux, ni dans sa pipeline ni dans une autre.
+# Gardé par serveur/test/ci-entretien.test.ts.
+entretien:
+  stage: verifier
+  resource_group: tests
+  variables:
+    KUBERNETES_CPU_REQUEST: "2"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  # Empreinte de l'index multi-architecture de node:22.23.2-bookworm, relue dans le registre à la livraison (règle 13).
+  image: node:22.23.2-bookworm@sha256:dd5847a04b0deee391fa145f1f4c6d214196668b6bcc7988ebed67249f226844
+  before_script:
+    - test "v$(cat .nvmrc)" = "$(node -v)"
+    - DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends python3
+    - python3 --version
+    - git --version
+  script:
+    - |
+      set -euo pipefail
+      # Ce job entre par la seconde MR de #123 : la première a posé la copie du script et la référence sur la branche principale.
+      # Pas de CI_DEFAULT_BRANCH, pas de garde : le job tombe plutôt que de se passer d'elle.
+      B="${CI_DEFAULT_BRANCH:?CI_DEFAULT_BRANCH inconnue : le job ne se joue pas sans la branche principale}"
+      T="$(mktemp -d)"
+      trap 'rm -rf "$T"' EXIT
+      # Le job juge la MR telle qu'elle sera fusionnée : la pointe de la branche principale, fusionnée sans commit dans ce clone jetable.
+      git fetch -q --depth 1 origin "+refs/heads/$B:refs/remotes/origin/$B"
+      git rev-parse --verify -q "origin/$B^{commit}" > /dev/null
+      # Clone superficiel : --deepen recule toutes ses limites de 100 commits, 10 fois au plus, jusqu'à la base commune.
+      PALIERS=0
+      until git merge-base HEAD "origin/$B" > /dev/null; do
+        if [ "$PALIERS" -eq 10 ]; then
+          echo "cliquet : historique trop court : pas de base commune entre la MR et origin/$B à 1000 commits de leurs pointes ; rebase la MR sur origin/$B, ou relève le palier du job" >&2
+          exit 2
+        fi
+        git fetch -q --deepen 100 origin "+refs/heads/$B:refs/remotes/origin/$B"
+        PALIERS=$((PALIERS + 1))
+      done
+      # Identité neutre pour cette seule commande : un runner n'en a pas, même sans commit.
+      if ! git -c user.name=cliquet -c user.email=cliquet@example.invalid merge -q --no-ff --no-commit "origin/$B" > "$T/fusion.txt" 2>&1; then
+        if [ -n "$(git ls-files -u)" ]; then
+          echo "cliquet : la MR est en conflit avec origin/$B ($(git diff --name-only --diff-filter=U | tr '\n' ' ')) : à rebaser" >&2
+          exit 2
+        fi
+        cat "$T/fusion.txt" >&2
+        echo "cliquet : la fusion de origin/$B a échoué : contrôle impossible" >&2
+        exit 2
+      fi
+      # Ce qui mesure vient de la branche principale, pas de la MR : verrou, configs eslint (racine comprise), mesures.
+      git show "origin/$B:package.json" > package.json
+      git show "origin/$B:package-lock.json" > package-lock.json
+      git show "origin/$B:.nvmrc" > .nvmrc
+      git show "origin/$B:eslint.config.js" > eslint.config.js
+      git show "origin/$B:entretien/fonctions.ts" > entretien/fonctions.ts
+      git show "origin/$B:entretien/eslint.config.js" > entretien/eslint.config.js
+      npm ci --cache .npm --prefer-offline --no-audit --no-fund
+      V="$(node entretien/fonctions.ts "$T/fonctions.json")"
+      # Le script de la branche principale, pas celui de la MR.
+      git show "origin/$B:entretien/cliquet.py" > "$T/cliquet.py"
+      GARDE=()
+      if git cat-file -e "origin/$B:entretien/comptes.json" 2> /dev/null; then
+        git show "origin/$B:entretien/comptes.json" > "$T/base.json"
+        GARDE=(--base "$T/base.json" --branche-principale "origin/$B")
+        # CI_MERGE_REQUEST_LABELS est figé à la création de la pipeline : un label posé après coup demande de la relancer.
+        case ",${CI_MERGE_REQUEST_LABELS:-}," in *,type::entretien,*) GARDE+=(--entretien) ;; esac
+      fi
+      python3 "$T/cliquet.py" --comptes "fonctions=$T/fonctions.json" --version-outil "fonctions=$V" ${GARDE[@]+"${GARDE[@]}"}
+
+construction:
+  stage: verifier
+  script:
+    - npm run build
+    - test -f coque/index.html && grep -q '<script type="importmap">' coque/index.html
+    - test -f coque/app.js && test -f coque/partage/react-dom-client.js && test -f coque/partage/coeur.js
+
+# L'image du cockpit (#122). Construite par kaniko, sans privilège ni cache, depuis deploiement/Dockerfile (qui rejoue lint et tests).
+# `image-publiee` : à chaque fusion sur main protégée, pousse $CI_REGISTRY_IMAGE:<commit court> et publie l'empreinte (le temps 2 de #117 pose par empreinte).
+# `image-essai` : même construction, --no-push, dans la pipeline d'une MR dont le diff avec main touche l'image ; ni authentification, ni jeton.
+# Stage `image` pour les deux : jamais en même temps que les essais (charge croisée, voir modules-isoles), jamais si la vérification est rouge.
+# Ni allow_failure, ni when: manual, ni needs (needs: [] les ferait partir avant la vérification). Guide : docs/deploiement-k8s.md §11.
+# Le job ne s'appelle pas `image` : la forge lit ce nom comme le mot-clé global `image:` et refuse le fichier (serveur/test/ci-image.test.ts, V21).
+# Gardé par serveur/test/ci-image.test.ts. Les lignes d'après kaniko sont en POSIX simple : le shell d'après la construction (système de l'image
+# finale, pas celui de kaniko) n'est pas garanti identique à celui d'avant.
+.construction-image:
+  stage: image
+  inherit:
+    default: false # ni Node, ni npm ci, ni cache .npm : kaniko seul
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug # -debug : le runner exige un shell ; même version que la recette à la main
+    entrypoint: [""]
+  interruptible: true
+  timeout: 30 minutes # à resserrer d'après la première mesure sur main (docs/deploiement-k8s.md, N19)
+  variables:
+    KUBERNETES_MEMORY_REQUEST: 2Gi # réserve la place sans bloquer 12 Gio d'un nœud partagé
+    KUBERNETES_MEMORY_LIMIT: 12Gi # plafond de la construction à la main, le plus haut que le runner admet
+  script:
+    - date +%s > /kaniko/debut-du-job
+    - KUBECTL_VERSION="$(sed -n 's/^KUBECTL_VERSION=//p' deploiement/arguments-image.env)"
+    - KUBECTL_SHA256="$(sed -n 's/^KUBECTL_SHA256=//p' deploiement/arguments-image.env)"
+    - |
+      test -n "$KUBECTL_VERSION" || { echo "KUBECTL_VERSION manque dans deploiement/arguments-image.env" >&2; exit 1; }
+      test -n "$KUBECTL_SHA256" || { echo "KUBECTL_SHA256 manque dans deploiement/arguments-image.env" >&2; exit 1; }
+    # Le clone du runner peut garder le jeton du job dans l'URL de .git/config : on le retire avant que COPY . . ne l'emporte dans l'image.
+    - |
+      sed -i -e 's#://[^/@ ]*@#://#' -e '/[Ee]xtra[Hh]eader/d' .git/config
+      if grep -qiE '://[^/@ ]*@|extraheader' .git/config; then echo "un identifiant reste dans .git/config ; construction refusée" >&2; exit 1; fi
+    - >-
+      /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile "$CI_PROJECT_DIR/deploiement/Dockerfile"
+      --build-arg "KUBECTL_VERSION=$KUBECTL_VERSION" --build-arg "KUBECTL_SHA256=$KUBECTL_SHA256"
+      --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" --label "org.opencontainers.image.created=$CI_PIPELINE_CREATED_AT"
+      --ignore-path /workspace --cache=false $KANIKO_SORTIE
+  after_script:
+    # /workspace (répertoire de travail du conteneur kaniko) reste hors de ce que kaniko défait (--ignore-path ci-dessus) : sans lui, le runner ne peut plus
+    # lancer cette étape (« chdir to cwd /workspace … no such file », constaté sur image-essai de la MR de #122) et aucune mesure ne s'écrit.
+    # Mesure : jamais d'échec du job (chaque lecture finit par `|| true`). Le pic est celui du cgroup du conteneur du job (kaniko et la suite de tests
+    # jouée dans la construction) ; il compte le cache de pages, donc il surestime le besoin réel. Si le noyau tue le conteneur, rien de ceci ne s'écrit.
+    - |
+      if [ -r /sys/fs/cgroup/memory.peak ]; then
+        echo "pic de mémoire (cgroup v2, memory.peak, cache de pages compris) : $(awk '{printf "%.1f Gio", $1/1073741824}' /sys/fs/cgroup/memory.peak)" || true
+        grep '^oom_kill ' /sys/fs/cgroup/memory.events 2>/dev/null | sed 's/^/processus tués faute de mémoire (memory.events) : /' || true
+      elif [ -r /sys/fs/cgroup/memory/memory.max_usage_in_bytes ]; then
+        echo "pic de mémoire (cgroup v1, memory.max_usage_in_bytes, cache de pages compris) : $(awk '{printf "%.1f Gio", $1/1073741824}' /sys/fs/cgroup/memory/memory.max_usage_in_bytes)" || true
+      else
+        echo "pic de mémoire : non lu (ni memory.peak ni memory.max_usage_in_bytes dans /sys/fs/cgroup)" || true
+      fi
+      if [ -r /kaniko/debut-du-job ]; then
+        read -r DEBUT < /kaniko/debut-du-job || true
+        echo "durée : $(( $(date +%s) - DEBUT )) s ($CI_JOB_STATUS)" || true
+      else
+        echo "durée : non lue (horloge de début absente)" || true
+      fi
+
+image-publiee:
+  extends: .construction-image
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "push"
+  interruptible: false # une fusion suivante n'annule pas l'image de la précédente
+  variables:
+    KANIKO_SORTIE: --destination $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA --digest-file /kaniko/empreinte
+  before_script:
+    # Le fichier d'authentification de kaniko, du jeton du job : jamais affiché (ni set -x, ni echo, ni cat de ce fichier).
+    - mkdir -p /kaniko/.docker
+    - |
+      printf '{"auths":{"%s":{"auth":"%s"}}}' "$CI_REGISTRY" "$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')" > /kaniko/.docker/config.json
+  script:
+    - !reference [.construction-image, script]
+    # kaniko écrit l'empreinte sans fin de ligne : `read` rend alors un code non nul, d'où `|| true` ; la forme est jugée juste après.
+    - read -r EMPREINTE < /kaniko/empreinte || true
+    - |
+      echo "$EMPREINTE" | grep -qE '^sha256:[0-9a-f]{64}$' || { echo "empreinte illisible dans /kaniko/empreinte" >&2; exit 1; }
+      printf 'etiquette: %s\ncommit: %s\nempreinte: %s\ndate: %s\n' "$CI_COMMIT_SHORT_SHA" "$CI_COMMIT_SHA" "$EMPREINTE" "$CI_PIPELINE_CREATED_AT" > "$CI_PROJECT_DIR/image-publiee.txt"
+      echo "image : $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+      echo "empreinte : $EMPREINTE"
+  artifacts:
+    paths: [image-publiee.txt]
+    expire_in: 90 days
+    when: on_success
+
+image-essai:
+  extends: .construction-image
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != $CI_DEFAULT_BRANCH && $CI_MERGE_REQUEST_SOURCE_BRANCH_PROTECTED != "true"
+      changes:
+        paths: [deploiement/Dockerfile, .dockerignore, deploiement/arguments-image.env, .gitlab-ci.yml]
+        compare_to: refs/heads/main
+  variables:
+    KANIKO_SORTIE: --no-push

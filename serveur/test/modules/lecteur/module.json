@@ -1,0 +1,1 @@
+{ "nom": "lecteur", "version": "0.0.1", "description": "Module de test : lit ctx.projets, calcule ses sujets d'après eux, note chaque démarrage.", "coeur": 1, "onglets": [], "projets": true }

@@ -1,0 +1,50 @@
+# Image dérivée : l'image du cockpit, plus les modules PROPRES À LA VILLE, qui vivent dans un autre dépôt (docs/deploiement-k8s.md, §9.2).
+# Contexte de construction : le dépôt de la ville, avec un dossier `modules/<nom>/` par module (module.json, serveur.ts, web/, test/).
+#
+# Pourquoi ainsi, et pas un second dossier dans `sources_modules` :
+#  - l'installeur (`outils/instance.ts`, `modulesVoulus`) ne cherche un module à installer que sous `<dépôt>/modules/<nom>` ; un module
+#    posé ailleurs serait « absent de /depot/modules » (la source de modules n'est pas un réglage de `--modules`) ;
+#  - la marque de l'image (`.verifie.json`, outils/marque.ts) couvre `modules/` en entier : un module ajouté au Job, dans /depot, la rendrait
+#    périmée, et l'installeur rejouerait tout `npm test` dans le pod (ce que #87 a retiré) ;
+#  - `sources_modules` reste donc `/depot/modules`, comme pour les modules du dépôt : le module n'est jamais installé depuis une copie de
+#    travail ni une adresse distante, il est dans l'image, et l'image est celle dont les contrôles sont passés.
+# Le module entre ici dans /opt/gc-cockpit/modules, à côté des autres ; le Job copie /opt/gc-cockpit vers /depot comme d'habitude : il n'a rien
+# de nouveau à copier. Les contrôles (`npm run lint`, `npm test`, qui jouent aussi les tests du module) sont REJOUÉS ici sur l'ensemble,
+# puis la marque est réécrite : sans quoi la marque de l'image de base ne couvrirait plus les sources.
+#
+# Limite : ce chemin ne porte qu'un module SANS dépendance npm. `serveur/test/dependances-modules.test.ts` (joué par `npm test` ici)
+# exige, pour tout module de `modules/` qui a un `package.json`, un `package-lock.json` dans le module ET chaque dépendance à la même version
+# exacte dans le `package.json` et le verrou de la RACINE du cœur : une dépendance propre à la ville n'y est pas, la construction échoue.
+# Un module à dépendances propres est un travail du cœur (docs/deploiement-k8s.md, §9.2 et §9.6).
+#
+# Arguments :
+#   BASE  l'image du cockpit déjà construite (registry.example.com/gc-cockpit:REVISION), OBLIGATOIRE (kaniko : --build-arg BASE=…)
+#
+# Construction par kaniko (le maire) :
+#   --context <dépôt de la ville, à la révision voulue> --dockerfile deploiement/Dockerfile.ville --destination <registre>/gc-cockpit-ville:<révision>
+#   (ce fichier, copié sous ce nom dans le dépôt de la ville ; ou un autre --dockerfile qui le contient)
+# Puis, dans 40-cockpit.yaml et 60-installation.yaml, `image:` nomme cette image dérivée (partout où elle nommait l'image du cockpit).
+ARG BASE
+
+FROM ${BASE}
+USER root
+# Les modules de la ville, déposés à part le temps du contrôle de collision, puis ajoutés à ceux du cœur. Un nom déjà pris par un module du
+# cœur est refusé : il remplacerait silencieusement un module du dépôt.
+COPY modules/ /tmp/modules-ville/
+RUN set -eu; \
+    test -n "$(ls /tmp/modules-ville)" || { echo "aucun module dans modules/" >&2; exit 1; }; \
+    for d in /tmp/modules-ville/*/; do \
+      n=$(basename "$d"); \
+      printf '%s' "$n" | grep -Eq '^[a-z][a-z0-9_]{0,31}$' || { echo "$n : nom de module invalide (^[a-z][a-z0-9_]{0,31}$)" >&2; exit 1; }; \
+      test -f "$d/module.json" || { echo "$n : pas de module.json" >&2; exit 1; }; \
+      test ! -e "/opt/gc-cockpit/modules/$n" || { echo "$n : nom déjà pris par un module du cœur" >&2; exit 1; }; \
+      cp -R "$d" "/opt/gc-cockpit/modules/$n"; \
+    done; \
+    rm -rf /tmp/modules-ville; \
+    chown -R root:root /opt/gc-cockpit/modules
+WORKDIR /opt/gc-cockpit
+# Les mêmes contrôles que l'image de base, sur le cœur ET les modules de la ville ; la marque est celle de ces sources-là.
+# (Les sources appartiennent à root, comme dans l'image de base ; les tests qui écrivent le font sous /tmp.)
+RUN rm -f .verifie.json && npm run lint && npm test && node outils/marque.ts ecrire /opt/gc-cockpit
+RUN chmod -R go-w /opt/gc-cockpit
+USER 10001:10001

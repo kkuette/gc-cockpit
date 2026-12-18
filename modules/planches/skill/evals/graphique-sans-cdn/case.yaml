@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: graphique-sans-cdn
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Une planche publiée par planche.ts montre la courbe des beads ouverts par rig sur 7 jours, dessinée en
+  SVG en ligne (aucune bibliothèque ni CDN), les quatre séries aux jetons --s1 à --s4, une légende qui
+  nomme chaque rig, les valeurs du CSV ; aucune couleur en dur ; la réponse donne le lien imprimé.

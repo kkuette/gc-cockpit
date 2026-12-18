@@ -1,0 +1,12 @@
+{
+  "id": "demo-tableau",
+  "titre": "Tableau démo",
+  "cartes": [
+    { "widget": "chiffre", "titre": "Compteur", "sujet": "demo.compteur", "champ": "n" },
+    { "widget": "chiffre", "titre": "Charge sur 1 min", "sujet": "demo.systeme", "champ": "charge" },
+    { "widget": "courbe", "titre": "Charge, et IC à 95 % de sa moyenne glissante", "sujet": "demo.systeme", "champ": "series", "large": true },
+    { "widget": "frise", "titre": "Notes dans le temps", "sujet": "demo.journal" },
+    { "widget": "tableau", "titre": "Notes", "sujet": "demo.journal", "colonnes": [{ "cle": "titre", "titre": "Note" }] },
+    { "widget": "markdown", "titre": "À propos", "texte": "Cet onglet est un **fichier JSON** : `modules/demo/tableaux/demo.json`. Il place des widgets du cœur et les relie à des sujets, sans code d'interface.\n\n- `chiffre`, `courbe`, `tableau`, `frise`, `markdown`\n- un HTML écrit ici <b>reste du texte</b>" }
+  ]
+}

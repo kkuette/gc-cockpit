@@ -1,0 +1,502 @@
+{
+ "racine": {
+  "id": "ab-r2",
+  "title": "groupe/depot#2 : seconde chaîne factice",
+  "status": "in_progress",
+  "created_at": "2026-10-21T08:00:00.000Z",
+  "metadata": {
+   "gc.kind": "workflow",
+   "gc.formula_name": "build-from-requirements",
+   "gc.root_store_ref": "rig:atelier",
+   "gc.var.ticket": "groupe/depot#2",
+   "gc.var.apres_fusion": "ab-att2"
+  }
+ },
+ "graphe": {
+  "beads": [
+   {
+    "id": "ab-s01",
+    "title": "Étape prepare-requirements",
+    "status": "closed",
+    "assignee": "maitre",
+    "metadata": {
+     "gc.step_id": "prepare-requirements",
+     "gc.root_bead_id": "ab-r2",
+     "gc.outcome": "pass",
+     "gc.routed_to": "atelier/maitre"
+    }
+   },
+   {
+    "id": "ab-s02",
+    "title": "Étape build-from-requirements.requirements",
+    "status": "closed",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "build-from-requirements.requirements",
+     "gc.root_bead_id": "ab-r2",
+     "gc.outcome": "pass",
+     "gc.routed_to": "atelier/ouvrier-1"
+    }
+   },
+   {
+    "id": "ab-s03",
+    "title": "Étape prepare-plan",
+    "status": "closed",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "prepare-plan",
+     "gc.root_bead_id": "ab-r2",
+     "gc.outcome": "pass",
+     "gc.routed_to": "atelier/ouvrier-1"
+    }
+   },
+   {
+    "id": "ab-s04",
+    "title": "Étape build-from-requirements.plan",
+    "status": "closed",
+    "assignee": "maitre",
+    "metadata": {
+     "gc.step_id": "build-from-requirements.plan",
+     "gc.root_bead_id": "ab-r2",
+     "gc.outcome": "pass",
+     "gc.routed_to": "atelier/maitre"
+    }
+   },
+   {
+    "id": "ab-s05",
+    "title": "Étape plan-review",
+    "status": "closed",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "plan-review",
+     "gc.root_bead_id": "ab-r2",
+     "gc.outcome": "pass",
+     "gc.routed_to": "atelier/ouvrier-1"
+    }
+   },
+   {
+    "id": "ab-s06",
+    "title": "Étape build-from-requirements.prepare-decompose",
+    "status": "closed",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "build-from-requirements.prepare-decompose",
+     "gc.root_bead_id": "ab-r2",
+     "gc.outcome": "pass",
+     "gc.routed_to": "atelier/ouvrier-1"
+    }
+   },
+   {
+    "id": "ab-s07",
+    "title": "Étape decompose",
+    "status": "closed",
+    "assignee": "maitre",
+    "metadata": {
+     "gc.step_id": "decompose",
+     "gc.root_bead_id": "ab-r2",
+     "gc.outcome": "pass",
+     "gc.routed_to": "atelier/maitre"
+    }
+   },
+   {
+    "id": "ab-s08",
+    "title": "Étape build-from-requirements.prepare-convoy",
+    "status": "closed",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "build-from-requirements.prepare-convoy",
+     "gc.root_bead_id": "ab-r2",
+     "gc.outcome": "pass",
+     "gc.routed_to": "atelier/ouvrier-1"
+    }
+   },
+   {
+    "id": "ab-s09",
+    "title": "Étape implement",
+    "status": "in_progress",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "implement",
+     "gc.root_bead_id": "ab-r2",
+     "gc.kind": "drain",
+     "gc.routed_to": "atelier/ouvrier-1",
+     "gc.drain_count": "5",
+     "gc.drain_manifest.v1": "{\"version\":1,\"context\":\"separate\",\"formula\":\"do-work\",\"rows\":[{\"index\":0,\"member_id\":\"ab-m1\",\"item_root_id\":\"ab-lot1\",\"status\":\"running\",\"outcome_kind\":\"\"},{\"index\":1,\"member_id\":\"ab-m2\",\"item_root_id\":\"ab-lot2\",\"status\":\"pending\",\"outcome_kind\":\"\"},{\"index\":2,\"member_id\":\"ab-m3\",\"item_root_id\":\"ab-lot3\",\"status\":\"pending\",\"outcome_kind\":\"\"},{\"index\":3,\"member_id\":\"ab-m4\",\"item_root_id\":\"ab-lot4\",\"status\":\"pending\",\"outcome_kind\":\"\"},{\"index\":4,\"member_id\":\"ab-m5\",\"item_root_id\":\"ab-lot5\",\"status\":\"pending\",\"outcome_kind\":\"\"}]}"
+    }
+   },
+   {
+    "id": "ab-s10",
+    "title": "Étape build-from-requirements.prepare-review",
+    "status": "open",
+    "assignee": "maitre",
+    "metadata": {
+     "gc.step_id": "build-from-requirements.prepare-review",
+     "gc.root_bead_id": "ab-r2",
+     "gc.routed_to": "atelier/maitre"
+    }
+   },
+   {
+    "id": "ab-s11",
+    "title": "Étape review.setup-revue",
+    "status": "open",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "review.setup-revue",
+     "gc.root_bead_id": "ab-r2",
+     "gc.routed_to": "atelier/ouvrier-1"
+    }
+   },
+   {
+    "id": "ab-s12",
+    "title": "Étape review.simplicity-review",
+    "status": "open",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "review.simplicity-review",
+     "gc.root_bead_id": "ab-r2",
+     "gc.routed_to": "atelier/ouvrier-1"
+    }
+   },
+   {
+    "id": "ab-s13",
+    "title": "Étape review.test-evidence-review",
+    "status": "open",
+    "assignee": "maitre",
+    "metadata": {
+     "gc.step_id": "review.test-evidence-review",
+     "gc.root_bead_id": "ab-r2",
+     "gc.routed_to": "atelier/maitre"
+    }
+   },
+   {
+    "id": "ab-s14",
+    "title": "Étape review.acceptance-review",
+    "status": "open",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "review.acceptance-review",
+     "gc.root_bead_id": "ab-r2",
+     "gc.routed_to": "atelier/ouvrier-1"
+    }
+   },
+   {
+    "id": "ab-s15",
+    "title": "Étape review.synthesize-review",
+    "status": "open",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "review.synthesize-review",
+     "gc.root_bead_id": "ab-r2",
+     "gc.routed_to": "atelier/ouvrier-1"
+    }
+   },
+   {
+    "id": "ab-s16",
+    "title": "Étape review.apply-review-findings",
+    "status": "open",
+    "assignee": "maitre",
+    "metadata": {
+     "gc.step_id": "review.apply-review-findings",
+     "gc.root_bead_id": "ab-r2",
+     "gc.routed_to": "atelier/maitre"
+    }
+   },
+   {
+    "id": "ab-s17",
+    "title": "Étape review",
+    "status": "open",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "review",
+     "gc.root_bead_id": "ab-r2",
+     "gc.routed_to": "atelier/ouvrier-1"
+    }
+   },
+   {
+    "id": "ab-s18",
+    "title": "Étape build-from-requirements.repair-review",
+    "status": "open",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "build-from-requirements.repair-review",
+     "gc.root_bead_id": "ab-r2",
+     "gc.routed_to": "atelier/ouvrier-1"
+    }
+   },
+   {
+    "id": "ab-s19",
+    "title": "Étape finalize",
+    "status": "open",
+    "assignee": "maitre",
+    "metadata": {
+     "gc.step_id": "finalize",
+     "gc.root_bead_id": "ab-r2",
+     "gc.routed_to": "atelier/maitre"
+    }
+   },
+   {
+    "id": "ab-s20",
+    "title": "Étape build-from-requirements.publish",
+    "status": "open",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "build-from-requirements.publish",
+     "gc.root_bead_id": "ab-r2",
+     "gc.routed_to": "atelier/ouvrier-1"
+    }
+   },
+   {
+    "id": "ab-s21",
+    "title": "Étape workflow-finalize",
+    "status": "open",
+    "assignee": "ouvrier-1",
+    "metadata": {
+     "gc.step_id": "workflow-finalize",
+     "gc.root_bead_id": "ab-r2",
+     "gc.kind": "workflow-finalize",
+     "gc.routed_to": "atelier/ouvrier-1"
+    }
+   }
+  ],
+  "deps": [
+   {
+    "from": "ab-s01",
+    "to": "ab-s02",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s02",
+    "to": "ab-s03",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s03",
+    "to": "ab-s04",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s04",
+    "to": "ab-s05",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s05",
+    "to": "ab-s06",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s06",
+    "to": "ab-s07",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s07",
+    "to": "ab-s08",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s08",
+    "to": "ab-s09",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s09",
+    "to": "ab-s10",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s10",
+    "to": "ab-s11",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s11",
+    "to": "ab-s12",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s12",
+    "to": "ab-s13",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s13",
+    "to": "ab-s14",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s14",
+    "to": "ab-s15",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s15",
+    "to": "ab-s16",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s16",
+    "to": "ab-s17",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s17",
+    "to": "ab-s18",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s18",
+    "to": "ab-s19",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s19",
+    "to": "ab-s20",
+    "kind": "blocks"
+   },
+   {
+    "from": "ab-s20",
+    "to": "ab-s21",
+    "kind": "blocks"
+   }
+  ]
+ },
+ "evenements": [
+  {
+   "seq": 200,
+   "type": "execution.step_started",
+   "ts": "2026-10-21T08:00:00.000+00:00",
+   "subject": "ab-s01",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 201,
+   "type": "execution.step_completed",
+   "ts": "2026-10-21T08:04:00.000+00:00",
+   "subject": "ab-s01",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 202,
+   "type": "execution.step_started",
+   "ts": "2026-10-21T08:05:00.000+00:00",
+   "subject": "ab-s02",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 203,
+   "type": "execution.step_completed",
+   "ts": "2026-10-21T08:09:00.000+00:00",
+   "subject": "ab-s02",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 204,
+   "type": "execution.step_started",
+   "ts": "2026-10-21T08:10:00.000+00:00",
+   "subject": "ab-s03",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 205,
+   "type": "execution.step_completed",
+   "ts": "2026-10-21T08:14:00.000+00:00",
+   "subject": "ab-s03",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 206,
+   "type": "execution.step_started",
+   "ts": "2026-10-21T08:15:00.000+00:00",
+   "subject": "ab-s04",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 207,
+   "type": "execution.step_completed",
+   "ts": "2026-10-21T08:19:00.000+00:00",
+   "subject": "ab-s04",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 208,
+   "type": "execution.step_started",
+   "ts": "2026-10-21T08:20:00.000+00:00",
+   "subject": "ab-s05",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 209,
+   "type": "execution.step_completed",
+   "ts": "2026-10-21T08:24:00.000+00:00",
+   "subject": "ab-s05",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 210,
+   "type": "execution.step_started",
+   "ts": "2026-10-21T08:25:00.000+00:00",
+   "subject": "ab-s06",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 211,
+   "type": "execution.step_completed",
+   "ts": "2026-10-21T08:29:00.000+00:00",
+   "subject": "ab-s06",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 212,
+   "type": "execution.step_started",
+   "ts": "2026-10-21T08:30:00.000+00:00",
+   "subject": "ab-s07",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 213,
+   "type": "execution.step_completed",
+   "ts": "2026-10-21T08:34:00.000+00:00",
+   "subject": "ab-s07",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 214,
+   "type": "execution.step_started",
+   "ts": "2026-10-21T08:35:00.000+00:00",
+   "subject": "ab-s08",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 215,
+   "type": "execution.step_completed",
+   "ts": "2026-10-21T08:39:00.000+00:00",
+   "subject": "ab-s08",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  },
+  {
+   "seq": 216,
+   "type": "execution.step_started",
+   "ts": "2026-10-21T08:40:00.000+00:00",
+   "subject": "ab-s09",
+   "run_id": "ab-r2",
+   "step_id": "x"
+  }
+ ]
+}

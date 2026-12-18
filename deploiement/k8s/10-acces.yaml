@@ -1,0 +1,78 @@
+# ServiceAccount, Role et RoleBinding du cockpit : le droit d'`exec` du porteur de `maire.acces` (conception §3.1, §5.2).
+#
+# Noms d'exemple à remplacer (le même remplacement dans tous les fichiers de ce dossier, voir docs/deploiement-k8s.md, §1) :
+#   miroir          l'espace de noms de la ville
+#   pod-du-maire    le pod du premier maire (maire en pod, la cible) : il porte le nom de la session nommée, stable d'un réveil à l'autre ;
+#                   le relever par `kubectl -n miroir get pods` une fois la session ouverte. Maire LOCAL (variante, docs §2, geste 4) :
+#                   le pod du superviseur, `<ville>-0` (StatefulSet de la `City`), conteneur `gc`
+#   pod-du-maire-2, pod-du-maire-3
+#                   les pods du deuxième et du troisième maire (déploiement à plusieurs maires, docs §10) : mêmes règles de nom
+#
+# Ce que le Role donne : lire les pods DE LA LISTE et ouvrir un `exec` dans EUX SEULS, rien d'autre. Aucun droit sur les PVC, les Secrets,
+# les Roles, ni sur un pod absent de la liste. Le droit d'`exec` reste le plus fort du dispositif (R4) : un shell dans chaque pod de maire
+# listé, avec son environnement.
+#
+# Constaté sur le premier cockpit à part (ville miroir, maire en pod) : `resourceNames` EST honoré par `pods/exec` (un `exec` dans un pod
+# nommé passe, dans un pod non nommé : refusé). La borne tient (docs/deploiement-k8s.md, §4, V3).
+#
+# Le droit `get` sur `pods` a un coût, constaté au même essai (V1 ÉCHOUE) : la définition du pod d'une session porte en clair
+# `GC_INSTANCE_TOKEN` et `BEADS_HOLDER_TOKEN` (jetons internes de `gc`) ; qui peut `get` ce pod les lit. Le garder donne donc ces deux
+# valeurs au cockpit, pour CHAQUE pod listé. Elles se lisent de toute façon dans l'environnement du conteneur par l'`exec` que ce même
+# Role accorde : `get` n'ajoute pas de secret à l'`exec`, mais il ajoute une lecture qui ne passe par aucun shell. **La règle `pods` ne
+# peut pas se retirer** (constaté sur la ville miroir, 2026-12-09, V3 bis) : `kubectl exec` exige `get` sur le pod ; avec `create` seul
+# sur `pods/exec`, il est refusé avant l'appel à `pods/exec`. Le risque de V1 se traite du côté de `gc` (les deux jetons en référence de
+# Secret, ticket ouvert chez `gc`), pas dans ce Role.
+#
+# Plusieurs maires : un nom par maire en pod, UN NOM PAR LIGNE, LE MÊME dans les deux règles (`pods` et `pods/exec`). Ici `pod-du-maire`
+# est actif (l'exemple à un maire reste valable tel quel : moindre droit) ; `pod-du-maire-2` et `pod-du-maire-3` sont en commentaire,
+# prêts à décommenter (ôter `# `, rien d'autre). Maire LOCAL : son pod est `<ville>-0` (variante ci-dessus), à nommer de la même façon.
+#   - AJOUTER un maire : nommer son pod dans les DEUX règles, puis `kubectl apply -f k8s/10-acces.yaml`.
+#   - RETIRER un maire : ôter son nom des DEUX règles, puis réappliquer ; il perd l'`exec` à l'application, les autres gardent le leur.
+# Un pod porte le nom de sa session nommée, stable d'un réveil à l'autre. Un pod dont le nom n'est pas connu d'avance n'a pas de gestes
+# clavier : le Role ne peut pas le nommer (conception §5.2). Voir docs/deploiement-k8s.md, §10.
+#
+# Pourquoi `get` ET `create` sur `pods/exec` : `kubectl` récent ouvre l'exec par WebSocket (une requête GET avec upgrade) et retombe
+# sur SPDY (POST) ; selon la version de l'API, l'autorisation du premier cas demande `get`, celle du second `create`. Les deux, bornés
+# aux mêmes pods, ne donnent rien de plus ; si la mesure (V3 bis, essais (b) et (c), NON FAITS : le miroir n'a essayé que le retrait de
+# `get` sur `pods`) montre que `create` suffit, retirer `get` de `pods/exec`.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gc-cockpit
+  namespace: miroir
+  labels: {app.kubernetes.io/name: gc-cockpit, app.kubernetes.io/part-of: gc-cockpit}
+automountServiceAccountToken: false # le Deployment le monte lui-même ; le Job d'installation n'en a pas besoin
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: gc-cockpit-exec
+  namespace: miroir
+  labels: {app.kubernetes.io/name: gc-cockpit, app.kubernetes.io/part-of: gc-cockpit}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get"]
+    # la liste des pods de maire (maire local : `ville-miroir-0`) ; la règle ne se retire pas (V3 bis), V1 échoue pour chaque pod listé
+    resourceNames:
+      - pod-du-maire
+      # - pod-du-maire-2
+      # - pod-du-maire-3
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create", "get"]
+    # la même liste, dans le même ordre
+    resourceNames:
+      - pod-du-maire
+      # - pod-du-maire-2
+      # - pod-du-maire-3
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gc-cockpit-exec
+  namespace: miroir
+  labels: {app.kubernetes.io/name: gc-cockpit, app.kubernetes.io/part-of: gc-cockpit}
+subjects:
+  - {kind: ServiceAccount, name: gc-cockpit, namespace: miroir}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: gc-cockpit-exec}

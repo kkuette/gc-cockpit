@@ -1,0 +1,32 @@
+[
+ {
+  "id": "ab-ml1",
+  "from": "ouvrier-1",
+  "to": "mayor",
+  "subject": "ab-s09 : verrou de lot reçu par un ouvrier",
+  "body": "Je reçois le verrou d'un lot au lieu d'une étape.\nQue dois-je faire ?",
+  "created_at": "2026-10-21T08:42:00.000Z",
+  "read": false,
+  "thread_id": "th-1"
+ },
+ {
+  "id": "ab-ml2",
+  "from": "ouvrier-1",
+  "to": "mayor",
+  "subject": "ab-s09 : second point",
+  "body": "Un autre point à trancher : le lot est-il à rejouer ?",
+  "created_at": "2026-10-21T08:43:00.000Z",
+  "read": true,
+  "thread_id": "th-2"
+ },
+ {
+  "id": "ab-ml3",
+  "from": "mayor",
+  "to": "ouvrier-1",
+  "subject": "Re: ab-s09 : second point",
+  "body": "Oui, rejoue-le.",
+  "created_at": "2026-10-21T08:44:00.000Z",
+  "read": true,
+  "thread_id": "th-2"
+ }
+]

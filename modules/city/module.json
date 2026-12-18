@@ -1,0 +1,12 @@
+{
+  "nom": "city",
+  "version": "0.13.2",
+  "description": "La city : agents et leur travail (avancement, journal de chaque session), beads, mails, alertes ; orders actifs et leurs prises ; chaînes de travail et leurs questions, réponse du user relayée au maire ; lots lus dans un fichier d'état de la city. API locale de Gas City en lecture seule.",
+  "coeur": 1,
+  "projets": true,
+  "onglets": [{ "id": "city", "titre": "City" }],
+  "sections": [
+    { "id": "chaines", "onglet": "aujourdhui", "titre": "Chaînes" },
+    { "id": "lots", "onglet": "aujourdhui", "titre": "Lots" }
+  ]
+}

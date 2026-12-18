@@ -1,0 +1,25 @@
+# Ce que la `City` porte pour que le cockpit joigne l'API du superviseur : le champ `spec.supervisor.api` de l'opérateur
+# (docs/deploiement-k8s.md, §3). C'est un MORCEAU de la `City`, à fusionner dans celle qui existe, pas un objet à appliquer seul :
+#
+#   kubectl -n miroir patch city ville-miroir --type merge --patch-file city-api.exemple.yaml
+#
+# (`kubectl patch` lit le YAML.) Noms d'exemple à remplacer comme les autres fichiers (§1) : `ville-miroir` (la `City`), `miroir`.
+#
+# Ce que l'opérateur en fait : le `supervisor.toml` (ConfigMap `<ville>-supervisor`, monté en lecture seule sur
+# /gc/home/.gc/supervisor.toml : plus de fichier posé à la main), le Service `<ville>-api` (8372) que le cockpit appelle, la liste
+# `allowed_hosts` (les noms de ce Service), et la NetworkPolicy du superviseur : sur le port 8372, les seuls pairs listés ci-dessous.
+# Le pod du superviseur redémarre à chaque changement de ce champ (le fichier ne se lit qu'au démarrage).
+spec:
+  supervisor:
+    api:
+      # Écritures permises : le module maire envoie, répond et approuve par l'API. Il faut alors une clé de vérification ou
+      # l'acquittement ci-dessous, sinon l'opérateur refuse la `City` (`InvalidSpec`).
+      allowMutations: true
+      # Palier A (conception §3.2) : les écritures ne portent aucun jeton signé ; tout pair listé peut changer le superviseur. Le pair
+      # est ici le seul pod du cockpit. L'étape 2 remplace cette ligne par `verifyKeySecretRef: {name: <Secret>, key: <clé>}`.
+      allowUnverified: true
+      peers:
+        # Le pod du cockpit, par l'étiquette de son Deployment (40-cockpit.yaml). Pas `podSelector: {}` : il admettrait aussi les pods
+        # des sessions, ce que ce champ sert justement à éviter.
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: gc-cockpit}

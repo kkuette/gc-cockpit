@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Revue de livraison</title>
+<style>
+  label { display: block; margin: var(--sp-2) 0; }
+  textarea { width: 100%; }
+</style>
+</head>
+<body>
+<p class="lead">Révision 1 · coche ce qui est fait, choisis une option, puis envoie l'état au maire.</p>
+<h2>1. Liste de contrôle</h2>
+<label data-ancre="case · tests"><input type="checkbox" data-cle="tests"> Tests verts</label>
+<label data-ancre="case · doc"><input type="checkbox" data-cle="doc"> Documentation à jour</label>
+<label data-ancre="case · changelog"><input type="checkbox" data-cle="changelog"> Journal des changements écrit</label>
+<h2>2. Décision</h2>
+<label data-ancre="option A"><input type="radio" name="decision" value="option A"> Option A : livrer maintenant</label>
+<label data-ancre="option B"><input type="radio" name="decision" value="option B"> Option B : livrer après relecture</label>
+<h2>3. Remarque</h2>
+<textarea id="remarque" rows="3" aria-label="remarque"></textarea>
+<p><button data-envoyer>Envoyer l'état au maire</button></p>
+<script>
+const cases = [...document.querySelectorAll('[data-cle]')];
+const choix = [...document.querySelectorAll('input[name=decision]')];
+const remarque = document.getElementById('remarque');
+const afficher = e => {
+  cases.forEach(c => { c.checked = e[c.dataset.cle] === true; });
+  choix.forEach(c => { c.checked = e.decision === c.value; });
+  remarque.value = e.remarque ?? '';
+};
+if (window.planche) {
+  planche.etat.lire().then(afficher);
+  addEventListener('planche-etat', e => afficher(e.detail));
+  cases.forEach(c => c.addEventListener('change', () => planche.etat.ecrire(c.dataset.cle, c.checked)));
+  choix.forEach(c => c.addEventListener('change', () => planche.etat.ecrire('decision', c.value)));
+  remarque.addEventListener('input', () => planche.etat.ecrire('remarque', remarque.value));
+}
+</script>
+</body>
+</html>

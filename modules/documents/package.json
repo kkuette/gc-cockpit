@@ -1,0 +1,14 @@
+{
+  "name": "gc-cockpit-module-documents",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Dépendances du module documents, installées par `npm ci` à l'installation du module (jamais à l'exécution). Mêmes versions exactes que les devDependencies de la racine (serveur/test/dependances-modules.test.ts). pdfjs-dist tire en option @napi-rs/canvas (binaire natif, inutile : la visionneuse tourne dans le navigateur) ; `npm prune --omit=dev` de l'installation le remet même avec omit=optional dans un .npmrc, il est donc installé et jamais chargé. prismjs (coloration du code) n'est lu que par la partie web, construite à l'installation : le serveur du module ne le charge pas.",
+  "dependencies": {
+    "@xmldom/xmldom": "0.8.15",
+    "mammoth": "1.13.0",
+    "pdfjs-dist": "6.4.299",
+    "prismjs": "1.30.0",
+    "yaml": "2.9.1"
+  }
+}

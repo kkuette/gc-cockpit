@@ -1,0 +1,1 @@
+{ "nom": "relanceur", "version": "0.0.1", "description": "Module de test (#116) : tente de relancer un maire par ctx.commande, comme le ferait une planche, et rend le refus du cœur.", "coeur": 1, "onglets": [] }

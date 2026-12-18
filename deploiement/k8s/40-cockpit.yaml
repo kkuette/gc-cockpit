@@ -1,0 +1,224 @@
+# Le Deployment du cockpit : une réplique, `Recreate`, le cockpit et son relais local dans le même pod.
+#
+# Noms d'exemple à remplacer (docs/deploiement-k8s.md, §1) :
+#   miroir                          l'espace de noms de la ville
+#   ville-miroir                    le nom de la `City` (PVC `data-ville-miroir-0`, sous-dossier `cities/ville-miroir`)
+#   registry.example.com/…          l'image du cockpit (deploiement/Dockerfile) et celle du relais (nginx sans privilège, version épinglée,
+#                                   de préférence par empreinte, recopiée dans le registre du cluster)
+#   miroir (instance)               le nom d'instance du cockpit : `--instance miroir`, et `/state/data/gc-cockpit/miroir/…`
+#
+# Les volumes (tableau de l'étape 1 de la conception ; chemins identiques des deux côtés, sinon un transcript annoncé sous un autre
+# chemin n'est pas lu) :
+#   /state                                   PVC du cockpit, lecture-écriture (config, copie installée, état, cache)
+#   /workspace                               la ville (sous-dossier `cities/<ville>` du volume de la ville), LECTURE SEULE
+#   /gc/cities/<ville>                       la même, au chemin où le superviseur la voit (un chemin rendu par l'API s'y résout)
+#   /workspace/.cockpit/planches             lecture-écriture : `planches.dossier`, écrit aussi par `planche.ts` du maire
+#   <état>/gc-cockpit/<instance>/questions   lecture-écriture : écrit par `question.ts` du maire ET par le module `city` du cockpit
+#   /gc/home/.claude/projects                LECTURE SEULE : les transcripts d'un maire LOCAL (`maire.transcripts`) ; chemin à CONSTATER (§4, V0)
+#   <HOME du maire>/.claude/projects         FACULTATIF, commenté ci-dessous : sous l'opérateur, le HOME du maire en pod est sur un volume à lui
+#                                            (un claim de l'espace de la ville, monté dans son seul pod et celui du superviseur) ; le cockpit
+#                                            le monte en LECTURE SEULE, AU MÊME CHEMIN que le pod du maire (docs/deploiement-k8s.md, §2bis)
+#   /workspace/.home/<maire>/.claude/projects  FACULTATIF, un par maire (plusieurs maires, §10 du guide), commenté ci-dessous : le dossier
+#                                            personnel de chaque maire est un claim à lui (`maison-<maire>`), monté en LECTURE SEULE au chemin
+#                                            de son pod, sous /workspace ; `transcripts` de ce maire = ce chemin exactement
+#   /partage/pieces/<maire>                  FACULTATIF, commenté ci-dessous (#114, §10.7 du guide) : le dossier des pièces jointes d'UN maire dont
+#                                            le pod ne voit pas /state ; ÉCRIT par le cockpit (un volume à lui), monté en LECTURE SEULE côté maire
+#                                            (`pieces.dossier` = ce chemin, `pieces.chez_le_maire` = le chemin du pod du maire)
+# Les crochets (`maire.crochets` = /workspace/.cockpit/crochets) se lisent par le montage de /workspace. Avec plusieurs maires, les `crochets`
+# de chaque maire = /workspace/.cockpit/crochets/<maire>, lus par ce même montage : aucun montage de plus.
+#
+# Instance de production (docs/deploiement-k8s.md, §9) : ce que chaque module LIT et ÉCRIT sur le volume de la ville, relevé dans le code.
+# Le volume de la ville reste en lecture seule ; seuls les deux dossiers ci-dessus sont écrits par le cockpit, sauf option commentée plus bas.
+#   planches        planches.dossier : ÉCRIT par le cockpit (fil.jsonl en ajout, etat.json, résolution d'un fil) et par `planche.ts` du maire
+#   city            <état>/questions (fils de questions) : ÉCRIT par le cockpit ET par `question.ts` du maire ; lots_fichier : LU ;
+#                   journaux_dossier : LU ; son état propre (orders/prises.json…) est sous /state
+#   maire           crochets : LU (écrits par les crochets de la session du maire) ; transcripts, historique, sessions : LUS ;
+#                   file, envois, pièces jointes : sous /state ; sauf la clé `pieces` d'un maire en pod (#114) : le dossier partagé de CE maire
+#                   (ÉCRIT par le cockpit, lu par le maire, §10.7 du guide)
+#   questions       questions.fichier : LU. Le module n'écrit jamais ce fichier ; seule `questions.commande`, lancée par le cockpit, l'écrit (option 3)
+#   usage           usage.fichier : LU (écrit par la ligne d'état de Claude Code, dans le pod du maire)
+#   documents       documents.racines : LUES
+#   tickets         rien sur le volume ; son cache est sous /state ; le jeton d'une forge est un fichier (Secret `forge-tickets` ci-dessous)
+# Un montage ne porte JAMAIS sur un fichier : les écrivains remplacent par renommage (planche.ts, ligne d'état, commande des questions) ;
+# un fichier monté en `subPath` reste lié à l'ancien inode (lecture périmée) et refuse d'être remplacé (EBUSY). On monte le DOSSIER, dédié.
+# Les montages imbriqués (planches sous /workspace en lecture seule) exigent que leur dossier existe déjà dans le volume : le Job
+# d'installation (60-installation.yaml) les crée, AVANT ce Deployment ; sans lui le kubelet les créerait en root, que `planche.ts` ne
+# pourrait pas écrire (NFS : pas de chown).
+#
+# Les sondes ne passent pas par le cockpit authentifié : le cockpit refuse toute requête sans identité (403), une sonde HTTP sur `/`
+# ne serait jamais prête. Le relais répond à `/sonde` lui-même ; le cockpit se sonde par une connexion TCP sur sa boucle locale
+# (exec dans son conteneur). Aucune des deux ne touche l'API de la ville : un pod pair tout neuf, refusé quelques secondes par la
+# règle réseau (docs/deploiement-k8s.md, §2bis), n'est donc pas retardé dans sa disponibilité. Éprouvé sur la ville miroir (2026-12-09) :
+# le pod passe à 2/2 et `/sonde` répond 200 par le relais avec le bon nom, 421 sous un autre.
+#
+# Ce que ces sondes ne voient plus : le cockpit n'a PAS de sonde de vie. La sonde TCP réussit dès que la socket écoute, même si la
+# boucle d'événements est bloquée (le noyau accepte la connexion) ; la sonde de vie du relais ne couvre que nginx. Un cockpit figé
+# n'est donc pas redémarré par le kubelet. Avant #88 la sonde HTTP sur `/` le couvrait ; après #88 elle aurait tué le pod en boucle
+# (403 sans identité). Choix défendable, pas anodin : une sonde de vie authentifiée (le relais ajoute le jeton, pas l'identité) demanderait
+# une route de santé dans le cœur, hors de ce déploiement (docs/deploiement-k8s.md, N16).
+#
+# Le jeton du relais : le fichier que le cockpit lit doit être en mode 600 (`lireJetonRelais` refuse tout bit de groupe ou d'autre) ;
+# un Secret monté arrive en root avec les bits du `fsGroup`, que ce contrôle refuse. Un conteneur d'init copie donc le Secret vers un
+# emptyDir en mémoire, en 600 et appartenant au cockpit (10001) : rien du jeton n'est écrit sur un disque, et aucun code ne change.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gc-cockpit
+  namespace: miroir
+  labels: {app.kubernetes.io/name: gc-cockpit, app.kubernetes.io/part-of: gc-cockpit}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: gc-cockpit}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: gc-cockpit, app.kubernetes.io/part-of: gc-cockpit}
+    spec:
+      # Registre privé : le Secret `kubernetes.io/dockerconfigjson` de l'espace de noms qui donne le droit de tirer l'image du cockpit (et,
+      # dans le Deployment, celle du relais). Décommenter et nommer le Secret ; le même nom dans 40-cockpit.yaml et 60-installation.yaml.
+      # imagePullSecrets: [{name: registre-prive}]
+      serviceAccountName: gc-cockpit
+      automountServiceAccountToken: true # le seul usage : le `kubectl exec` de `maire.acces` (config « dans le cluster »)
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: relais-jeton
+          image: registry.example.com/gc-cockpit:REVISION
+          command: ["/bin/sh", "-c", "umask 077 && cp /secret/jeton /relais/jeton"]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: relais-secret, mountPath: /secret, readOnly: true}
+            - {name: relais, mountPath: /relais}
+      containers:
+        - name: cockpit
+          image: registry.example.com/gc-cockpit:REVISION
+          # Le cockpit, processus principal, sans shell ni flock (tini est l'ENTRYPOINT de l'image). Il écoute sur la boucle locale seule.
+          command: ["node", "/state/data/gc-cockpit/miroir/serveur/src/principal.ts", "--instance", "miroir", "--ecoute", "127.0.0.1"]
+          env:
+            - {name: HOME, value: /state/home}
+            - {name: XDG_CONFIG_HOME, value: /state/config}
+            - {name: XDG_DATA_HOME, value: /state/data}
+            - {name: XDG_STATE_HOME, value: /state/etat}
+            - {name: XDG_CACHE_HOME, value: /state/cache}
+            - {name: TMPDIR, value: /tmp}
+          # Disponible quand le cockpit accepte une connexion sur sa boucle locale (le port est celui de `port` dans la config). Un `exec`
+          # lance `node` : quelques dizaines de ms de CPU toutes les 10 s, dans la limite du conteneur.
+          readinessProbe:
+            exec: {command: ["node", "-e", "require('node:net').connect(8790,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]}
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 5
+          # Huit modules = huit processus Node (un par module) sous le cœur : la limite ci-dessous a été mesurée avec TROIS modules sur la ville
+          # miroir, pas avec huit, et avec un seul maire (plusieurs maires : docs/deploiement-k8s.md, N24). Production : la relever (`kubectl top pod`) et la porter à 1536Mi au besoin (docs/deploiement-k8s.md, §9.6).
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 768Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: etat, mountPath: /state}
+            - {name: ville, mountPath: /workspace, subPath: cities/ville-miroir, readOnly: true}
+            - {name: ville, mountPath: /gc/cities/ville-miroir, subPath: cities/ville-miroir, readOnly: true}
+            - {name: ville, mountPath: /workspace/.cockpit/planches, subPath: cities/ville-miroir/.cockpit/planches}
+            - {name: ville, mountPath: /state/etat/gc-cockpit/miroir/questions, subPath: cities/ville-miroir/.cockpit/xdg-etat/gc-cockpit/miroir/questions}
+            - {name: ville, mountPath: /gc/home/.claude/projects, subPath: home/.claude/projects, readOnly: true}
+            # Production, montages en écriture FACULTATIFS (un dossier précis chacun, jamais un parent plus large ; le Job les crée, voir
+            # DOSSIERS_PARTAGES dans 60-installation.yaml, car le kubelet les créerait en root) :
+            # 1. Reprise d'une instance existante : ses planches ne bougent pas, on monte LEUR dossier à la place de celui d'en haut (remplacer
+            #    la ligne `/workspace/.cockpit/planches`, ne pas avoir les deux) et on pose `planches.dossier` sur ce même chemin de montage.
+            # - {name: ville, mountPath: /workspace/.cockpit/planches, subPath: cities/ville-miroir/<dossier des planches de l'ancienne instance>}
+            # 2. Un dossier de plus que le cockpit écrit : seulement si le module de la ville en demande un (dit par son auteur).
+            # - {name: ville, mountPath: /workspace/.cockpit/<dossier-dedie>, subPath: cities/ville-miroir/.cockpit/<dossier-dedie>}
+            # 3. `questions.commande` (le cockpit lance cette commande, qui écrit `questions.fichier` sous son verrou) : le DOSSIER de ce fichier,
+            #    dédié à lui seul (verrou et fichier temporaire y vivent aussi). La commande est un exécutable du pod du cockpit : l'image dérivée
+            #    (Dockerfile.ville.exemple) la porte ; sans commande, `questions` lit seulement, et le montage d'en haut (lecture seule) suffit.
+            # - {name: ville, mountPath: /workspace/.cockpit/questions-maire, subPath: cities/ville-miroir/.cockpit/questions-maire}
+            # Le HOME du maire en pod, sur son volume à lui (FACULTATIF : à décommenter avec le volume `home-maire` plus bas, et à poser dans
+            # `maire.transcripts` de la config : `<HOME du maire>/.claude/projects`). LECTURE SEULE, et au MÊME chemin que dans le pod du maire :
+            # un transcript annoncé par un crochet sous un autre chemin n'est pas lu. Le montage est celui du dossier des projets, pas du HOME entier
+            # (le HOME porte aussi la configuration du maire) : `subPath` suppose que la racine du claim est le HOME du maire, À CONSTATER (V0).
+            # - {name: home-maire, mountPath: "<HOME du maire>/.claude/projects", subPath: ".claude/projects", readOnly: true}
+            # Plusieurs maires (§10 du guide) : un couple volume/montage par maire, en LECTURE SEULE. Deux maires ne partagent jamais un chemin
+            # de montage : le segment <maire> de /workspace/.home/<maire> les distingue (le dossier personnel de chaque maire est un claim à lui,
+            # monté dans son pod à ce chemin, sous le volume de la ville). `transcripts` du maire = ce chemin de montage exactement ; le chemin
+            # qu'annonce un crochet doit être celui que voit le cockpit. Le point de montage doit exister sous /workspace (en lecture seule) :
+            # le Job d'installation le crée (`MAIRES`, 60-installation.yaml), sinon le kubelet le créerait en root. À décommenter avec les
+            # volumes `maison-maire-N` plus bas, un par maire déclaré.
+            # - {name: maison-maire-1, mountPath: /workspace/.home/maire-1/.claude/projects, subPath: .claude/projects, readOnly: true}
+            # Pièces jointes d'un maire en pod (#114, §10.7 du guide ; FACULTATIF, RIEN N'EST ALLUMÉ ici, la clé `pieces` est de la config de l'instance
+            # et aucun exemple de `deploiement/` ne la porte). Un volume DÉDIÉ par maire (jamais le volume de la ville, jamais /state), monté en
+            # ÉCRITURE dans le cockpit, un chemin par maire, jamais imbriqués : `pieces.dossier` du maire = ce chemin de montage, exactement. La
+            # RACINE doit exister et appartenir à 10001 (le module ne la crée ni ne la « chmode » jamais). Côté pod du maire, le MÊME volume en
+            # `readOnly: true` (par exemple sur `/mnt/pieces`) : c'est la seule fermeture de la course sur les dossiers (§10.7). `pieces.chez_le_maire`
+            # = ce chemin vu du maire. À décommenter avec le volume `pieces-maire-1` plus bas ; à répéter pour `maire-2` et `maire-3` (chacun son claim).
+            # - {name: pieces-maire-1, mountPath: /partage/pieces/maire-1}
+            # - {name: maison-maire-2, mountPath: /workspace/.home/maire-2/.claude/projects, subPath: .claude/projects, readOnly: true}
+            # - {name: maison-maire-3, mountPath: /workspace/.home/maire-3/.claude/projects, subPath: .claude/projects, readOnly: true}
+            - {name: relais, mountPath: /relais, readOnly: true}
+            # Le jeton de la forge du module `tickets` (FACULTATIF, avec le volume `forge-tickets`) : un fichier, jamais dans la ConfigMap. La config
+            # le nomme : `tickets.gitlab.jeton` = /secrets/forge/gitlab (le module lit ce fichier à chaque relevé ; il ne vérifie aucun mode).
+            # - {name: forge-tickets, mountPath: /secrets/forge, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+        - name: relais
+          image: registry.example.com/nginx-unprivileged:VERSION
+          ports: [{name: web, containerPort: 8080, protocol: TCP}]
+          env:
+            - {name: NGINX_ENVSUBST_FILTER, value: "^RELAIS_"}
+            - name: RELAIS_JETON
+              valueFrom: {secretKeyRef: {name: gc-cockpit-relais, key: jeton}}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          # `Host` du nom public : le relais refuse tout autre Host (421), la sonde aussi. `/sonde` : répondu par nginx (30-relais.yaml).
+          readinessProbe:
+            httpGet: {path: /sonde, port: web, httpHeaders: [{name: Host, value: cockpit.exemple.internal}]}
+            periodSeconds: 5
+            failureThreshold: 3
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: {path: /sonde, port: web, httpHeaders: [{name: Host, value: cockpit.exemple.internal}]}
+            periodSeconds: 15
+            failureThreshold: 8
+            timeoutSeconds: 3
+          volumeMounts:
+            - {name: relais-modele, mountPath: /etc/nginx/templates, readOnly: true}
+            - {name: relais-conf, mountPath: /etc/nginx/conf.d}
+            - {name: relais-tmp, mountPath: /tmp}
+            - {name: relais-cache, mountPath: /var/cache/nginx}
+      volumes:
+        - {name: etat, persistentVolumeClaim: {claimName: gc-cockpit-etat}}
+        # Le volume de la ville : le PVC du StatefulSet de l'opérateur (`data-<ville>-0`), ReadWriteMany.
+        - {name: ville, persistentVolumeClaim: {claimName: data-ville-miroir-0}}
+        # Le volume du HOME du maire (FACULTATIF, avec le montage commenté plus haut) : le claim que l'opérateur crée dans l'espace de la
+        # ville pour le maire (`kubectl -n miroir get pvc` : le relever, ce nom d'exemple est à remplacer). Lecture seule ici : le cockpit
+        # n'écrit pas chez le maire. Nommer le claim ne le crée pas ; il doit être de même espace de noms que ce Deployment.
+        # - {name: home-maire, persistentVolumeClaim: {claimName: home-pod-du-maire, readOnly: true}}
+        # Plusieurs maires (FACULTATIF, avec les montages commentés plus haut) : le claim de chaque maire, à relever par
+        # `kubectl -n miroir get pvc` (ces noms d'exemple sont à remplacer). Même espace de noms que ce Deployment, LECTURE SEULE ici.
+        # - {name: maison-maire-1, persistentVolumeClaim: {claimName: maison-maire-1, readOnly: true}}
+        # - {name: maison-maire-2, persistentVolumeClaim: {claimName: maison-maire-2, readOnly: true}}
+        # - {name: maison-maire-3, persistentVolumeClaim: {claimName: maison-maire-3, readOnly: true}}
+        # Pièces jointes d'UN maire (#114, FACULTATIF, avec le montage commenté plus haut) : un claim à lui, de l'espace de la ville, que le pod du
+        # maire monte aussi, en lecture seule. Nommer le claim ne le crée pas (`kubectl -n miroir get pvc` : ce nom d'exemple est à remplacer) ; il doit
+        # être ReadWriteMany si le cockpit et le maire tournent sur deux nœuds (N28).
+        # - {name: pieces-maire-1, persistentVolumeClaim: {claimName: pieces-maire-1}}
+        # Le Secret de la forge (FACULTATIF) : `kubectl -n miroir create secret generic gc-cockpit-forge --from-file=gitlab=<fichier du jeton>` (scope
+        # `read_api` suffit ; la commande est jouée sur le poste, le jeton n'entre dans aucun dépôt ni aucune ConfigMap). `defaultMode` 0440 + `fsGroup`
+        # 10001 : le cockpit le lit, aucun autre utilisateur. La sortie vers la forge est ouverte à part (50-reseau.yaml, règle commentée).
+        # - {name: forge-tickets, secret: {secretName: gc-cockpit-forge, defaultMode: 0440, items: [{key: gitlab, path: gitlab}]}}
+        - name: relais-secret
+          secret: {secretName: gc-cockpit-relais, defaultMode: 0444, items: [{key: jeton, path: jeton}]}
+        - {name: relais, emptyDir: {medium: Memory, sizeLimit: 1Mi}}
+        - {name: tmp, emptyDir: {sizeLimit: 256Mi}}
+        - {name: relais-modele, configMap: {name: gc-cockpit-relais}}
+        - {name: relais-conf, emptyDir: {medium: Memory, sizeLimit: 1Mi}}
+        - {name: relais-tmp, emptyDir: {medium: Memory, sizeLimit: 8Mi}}
+        - {name: relais-cache, emptyDir: {sizeLimit: 64Mi}}

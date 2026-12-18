@@ -1,0 +1,15 @@
+/* Mode appel (gc-cockpit#121, étape 1 ; le micro, #135). Fichier à part : `maire.css` est figé par l'empreinte de `reference-101.json` (colonne.test.ts, reference-101.test.ts).
+   Tous les sélecteurs sont sous `.chat` ou portent une classe `appel-…` / `affichage` / `repere-vocal` : rien d'une autre vue n'est touché.
+   Variables de thème existantes seulement ; aucune ressource externe, aucune police d'icônes. */
+.chat .saisie .entree .appel-place-micro { flex: 0 0 28px; width: 28px; height: 28px; }
+.chat .saisie .entree .appel-groupe, .chat .saisie .entree .micro-groupe { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; max-width: 14em; }
+.chat .saisie .entree button.appel-btn, .chat .saisie .entree button.micro-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; color: var(--muted); }
+.chat .saisie .entree button.appel-btn:hover:not(:disabled), .chat .saisie .entree button.micro-btn:hover:not(:disabled) { color: var(--text); }
+.chat .saisie .entree button.appel-btn[aria-pressed="true"], .chat .saisie .entree button.micro-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.chat .saisie .entree button.appel-btn:disabled, .chat .saisie .entree button.micro-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.chat .appel-raison { font-size: var(--fs-xs); color: var(--muted); line-height: 1.2; }
+.chat .appel-ligne, .chat .micro-ligne { margin: 4px 0 0; font-size: var(--fs-xs); color: var(--muted); }
+.chat .appel-ligne .appel-etat { color: var(--accent); }
+.chat .bulle.maire .affichage { margin: 8px 0; padding: 6px 10px; border-left: 3px solid var(--border); border-radius: 4px; background: var(--surface); }
+.chat .bulle.maire .affichage-titre { margin: 0 0 4px; font-size: var(--fs-xs); color: var(--muted); }
+.chat .repere-vocal { font-size: var(--fs-xs); color: var(--accent); border: 1px solid var(--accent-soft); border-radius: 6px; padding: 0 5px; }

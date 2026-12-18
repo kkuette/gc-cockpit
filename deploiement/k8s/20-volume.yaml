@@ -1,0 +1,18 @@
+# PVC de l'état du cockpit : les dossiers XDG de l'instance (config, copie installée du cœur et des modules, état, cache).
+# Remplace ~/.config, ~/.local/share, ~/.local/state et ~/.cache. Rien d'autre n'y est écrit. UNE écriture à la fois : accès unique,
+# et le Deployment est en `Recreate` (deux répliques se disputeraient les files et le bus en mémoire).
+#
+# Noms d'exemple à remplacer : `miroir` (espace de noms) ; `local-path` (classe de stockage : n'importe quelle classe
+# ReadWriteOnce, y compris celle du volume de la ville si elle n'a rien de plus rapide ; pas besoin de ReadWriteMany ici).
+# Taille : la copie installée avec `node_modules` du cœur (quelques centaines de Mo), le cache de construction des modules, le cache
+# npm de l'installeur (`/state/home/.npm`, que l'on peut vider). 5 Gi laissent de la marge.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gc-cockpit-etat
+  namespace: miroir
+  labels: {app.kubernetes.io/name: gc-cockpit, app.kubernetes.io/part-of: gc-cockpit}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: {requests: {storage: 5Gi}}

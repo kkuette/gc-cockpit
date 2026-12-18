@@ -1,0 +1,12 @@
+{
+  "nom": "tickets",
+  "version": "0.6.0",
+  "titre": "Contrôle de source",
+  "description": "Onglets Aujourd'hui et Contrôle de source : revue de cap, carte de chaleur statut × dépôt, tickets et MR/PR ouverts, activité des 24 h, sur plusieurs forges (GitLab, GitHub) rangées par projet, filtrables par projet et par puce, en lecture seule.",
+  "coeur": 1,
+  "projets": true,
+  "onglets": [
+    { "id": "aujourdhui", "titre": "Aujourd'hui" },
+    { "id": "tickets", "titre": "Contrôle de source" }
+  ]
+}

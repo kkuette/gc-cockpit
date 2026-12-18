@@ -1,0 +1,53 @@
+# Le relais local du pod : nginx, dans le MÊME pod que le cockpit, qui joint le cockpit par la boucle locale (conception §3.1, README
+# « Instance en conteneur », point 3). Seul lui est joint par l'entrée web du cluster ; il est le seul « relais » que le cockpit admet
+# (`relais: ["127.0.0.1"]`), et il présente le jeton du relais dans `X-Relais-Jeton`.
+#
+# Noms d'exemple à remplacer : `miroir` (espace de noms), `cockpit.exemple.internal` (le nom public, le même que `noms` de la config).
+#
+# - Le Host est refusé ici (421) s'il n'est pas le nom public : le cockpit le refuserait aussi, mais plus tard.
+# - Aucun en-tête `X-Forwarded-*` n'est posé : le cockpit n'en lit aucun.
+# - L'identité de l'utilisateur (`Remote-User`, ou le nom de `identite_entete`) arrive jusqu'au cockpit TELLE QUE le relais du cluster
+#   (l'entrée web, derrière l'authentification) l'a posée : nginx ne retire aucun en-tête du client et ne l'invente ni ne la contrôle.
+#   Ne rien ajouter ici qui la retire. Ce qui la rend sûre n'est pas ce fichier : c'est (1) l'entrée web, qui efface celle du client
+#   avant de poser la sienne (70-ingress-exemple.yaml), et (2) la NetworkPolicy (50-reseau.yaml), qui ne laisse joindre le port 8080
+#   qu'à l'entrée web : tout ce qui le joindrait y poserait l'identité de son choix.
+# - `/sonde` est répondu par nginx lui-même, sans le cockpit : la sonde de disponibilité du relais ne dépend ni de l'authentification
+#   (le cockpit refuse `/` sans identité, 403) ni de l'API de la ville.
+# - L'Origin n'est pas touchée : le navigateur envoie `https://<nom>`, le cockpit l'exige à l'ouverture de la WebSocket.
+# - Le jeton arrive par la variable RELAIS_JETON (Secret `gc-cockpit-relais`, clé `jeton`) et la substitution des gabarits de l'image
+#   (`/etc/nginx/templates/*.template`, limitée aux variables RELAIS_*, sinon les `$host` de nginx seraient pris pour des variables).
+#   Le jeton se retrouve donc dans le fichier de configuration généré, dans le seul conteneur du relais (un emptyDir en mémoire).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gc-cockpit-relais
+  namespace: miroir
+  labels: {app.kubernetes.io/name: gc-cockpit, app.kubernetes.io/part-of: gc-cockpit}
+data:
+  default.conf.template: |
+    map $http_upgrade $connection_upgrade {
+      default upgrade;
+      ''      close;
+    }
+    server {
+      listen 8080;
+      server_name _;
+      server_tokens off;
+      client_max_body_size 1m;
+      if ($host != "cockpit.exemple.internal") { return 421; }
+      location = /sonde {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+      }
+      location / {
+        proxy_pass http://127.0.0.1:8790;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header X-Relais-Jeton "${RELAIS_JETON}";
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+      }
+    }

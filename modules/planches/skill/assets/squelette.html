@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<style>
+/* Thème, base et ancres : injectés par le cockpit avant ce bloc. Couleurs et tailles : jetons seulement. */
+.lead{color:var(--muted);margin:0 0 var(--sp-3);max-width:780px}
+.lead code,.expl code,.note code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:0 4px;border-radius:4px}
+h2{font-size:var(--fs-body);margin:var(--sp-5) 0 var(--sp-2)}
+.expl{font-size:var(--fs-s);color:var(--muted);margin:0 0 var(--sp-3);max-width:780px}
+.retenu{font-size:var(--fs-s);color:var(--ok);margin:0 0 var(--sp-2)}
+.ctl{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0 0 var(--sp-3)}
+.chip{display:inline-block;padding:4px 10px;border:1px solid var(--border);border-radius:999px;font-size:var(--fs-s);background:var(--surface-2);cursor:pointer}
+.chip.on{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.maquette{max-width:780px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);padding:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-3)}
+.carte{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:var(--sp-2) var(--sp-3)}
+.badge{display:inline-block;white-space:nowrap;padding:0 7px;border-radius:5px;font-size:var(--fs-xs);line-height:1.6;background:color-mix(in srgb,var(--f,var(--s1)) 16%,var(--surface));box-shadow:inset 3px 0 0 var(--f,var(--s1))}
+.note{font-size:var(--fs-s);color:var(--muted);margin:var(--sp-4) 0 0;max-width:780px}
+.cache{display:none!important}
+</style></head><body>
+<p class="lead">Révision 1. <!-- Ce que c'est, en une phrase. --> Essaie les variantes, puis clique ce que tu gardes ou ce que tu veux changer.</p>
+
+<h2>1. <!-- La question à trancher --></h2>
+<!-- Une fois tranché : <p class="retenu" data-ancre="retenu à 5 h 44">✓ Retenu à 5 h 44 : …</p> -->
+<p class="expl" data-ancre="principe · …"><!-- Deux ou trois phrases : le pourquoi. --></p>
+<div class="ctl">
+  <span class="chip on" data-v="place:a" data-ancre="variante · A (recommandée)">A (recommandée)</span>
+  <span class="chip" data-v="place:b" data-ancre="variante · B">B</span>
+</div>
+<div class="maquette">
+  <div class="carte" data-si="place:a" data-ancre="maquette · A"><span class="badge">exemple</span> …</div>
+  <div class="carte" data-si="place:b" data-ancre="maquette · B"><span class="badge" style="--f:var(--s2)">exemple</span> …</div>
+</div>
+
+<p class="note"><!-- Hors champ, et ce qui viendra après. --></p>
+
+<script>
+// Puces : data-v="clé:valeur" choisit une variante ; un élément data-si="clé:valeur" ne se montre que pour elle.
+const st = {};
+for (const c of document.querySelectorAll('.chip.on')) { const [k, v] = c.dataset.v.split(':'); st[k] = v; }
+const maj = () => { for (const e of document.querySelectorAll('[data-si]')) { const [k, v] = e.dataset.si.split(':'); e.classList.toggle('cache', st[k] !== v); } };
+for (const c of document.querySelectorAll('.chip')) c.addEventListener('click', () => {
+  const [k, v] = c.dataset.v.split(':');
+  for (const x of c.parentElement.querySelectorAll('.chip')) x.classList.toggle('on', x === c);
+  st[k] = v; maj();
+});
+maj();
+</script></body></html>

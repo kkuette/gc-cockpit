@@ -1,0 +1,71 @@
+description = """
+Tâche en une étape : faire.
+Le maire écrit la consigne dans le dossier de la tâche, puis lance la chaîne par scripts/tache.sh
+(module city du cockpit, skill « taches » du maire).
+
+Launch inputs:
+- nom: {{nom}}
+- dossier: {{dossier}}
+- worktree: {{worktree}}
+- branche: {{branche}}
+- base: {{base}}
+- ticket: {{ticket}}
+- numero: {{numero}}
+- maire: {{maire}}
+"""
+formula = "tache"
+version = 1
+contract = "graph.v2"
+target_required = true
+
+[catalog]
+name = "tache"
+description = "Tâche en une étape : faire."
+
+[vars]
+[vars.nom]
+description = "Nom court de la tâche, en minuscules, chiffres et tirets : il nomme le dossier et le worktree."
+required = true
+
+[vars.dossier]
+description = "Dossier de la tâche : consigne.md, et ticket.md ou d'autres pièces s'il y a lieu ; les livrables y vont."
+required = true
+
+[vars.worktree]
+description = "Worktree où se fait le travail."
+required = true
+
+[vars.branche]
+description = "Branche du travail."
+required = true
+
+[vars.base]
+description = "Commit de base de la branche."
+required = true
+
+[vars.ticket]
+description = "Ticket complet, groupe/projet#N : le cockpit le lit pour relier la chaîne à son ticket."
+required = true
+
+[vars.numero]
+description = "Numéro du ticket, sans #, pour le préfixe des commits."
+required = true
+
+[vars.maire]
+description = "Maire qui lance la chaîne (nom nu, valeur de $GC_AGENT) : le cockpit lui adresse les questions de la chaîne. Vide : le premier maire du projet du rig."
+default = ""
+required = false
+
+[[steps]]
+id = "faire"
+title = "Faire la tâche"
+metadata = { "gc.run_target" = "gc.implementation-worker" }
+description_file = "../assets/workflows/tache/faire.md"
+
+[steps.check]
+max_attempts = 2
+
+[steps.check.check]
+mode = "exec"
+path = ".gc/scripts/checks/tache-livrable.sh"
+timeout = "2m"

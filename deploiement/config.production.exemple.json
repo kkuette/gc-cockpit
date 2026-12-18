@@ -1,0 +1,104 @@
+{
+  "titre": "Cockpit de la ville",
+  "port": 8790,
+  "ecoute": "127.0.0.1",
+  "relais": [
+    "127.0.0.1"
+  ],
+  "noms": [
+    "cockpit.exemple.internal"
+  ],
+  "relais_jeton_fichier": "/relais/jeton",
+  "utilisateurs": [
+    "<identite>"
+  ],
+  "sources_modules": [
+    "/depot/modules"
+  ],
+  "modules": [
+    "city",
+    "maire",
+    "planches",
+    "tickets",
+    "questions",
+    "documents",
+    "usage",
+    "module_ville"
+  ],
+  "onglets": [
+    "aujourdhui",
+    "maire",
+    "city",
+    "planches",
+    "tickets",
+    "questions",
+    "documents",
+    "usage",
+    "module-ville"
+  ],
+  "accueil": "aujourdhui",
+  "city": {
+    "api": "http://ville-miroir-api:8372",
+    "city": "ville-miroir",
+    "destinataires": [
+      "maire-factice",
+      "human"
+    ],
+    "journaux_dossier": "/gc/home/.claude/projects",
+    "lots_fichier": "/workspace/.cockpit/lots.json"
+  },
+  "maire": {
+    "api": "http://ville-miroir-api:8372",
+    "city": "ville-miroir",
+    "modele": "maire-factice",
+    "acces": [
+      "/usr/local/bin/kubectl",
+      "exec",
+      "-i",
+      "-n",
+      "miroir",
+      "pod-du-maire",
+      "-c",
+      "agent",
+      "--"
+    ],
+    "tmux": "/tmp/tmux-10001/default",
+    "crochets": "/workspace/.cockpit/crochets",
+    "transcripts": "/gc/home/.claude/projects",
+    "racine": "/workspace",
+    "sessions": ""
+  },
+  "planches": {
+    "dossier": "/workspace/.cockpit/planches"
+  },
+  "tickets": {
+    "sources": [
+      {
+        "nom": "gitlab",
+        "type": "gitlab",
+        "libelle": "GitLab",
+        "url": "https://forge.exemple.internal",
+        "jeton": "/secrets/forge/gitlab",
+        "groupes": [
+          "groupe-exemple"
+        ],
+        "projets": [
+          "autre-groupe/projet-exemple"
+        ]
+      }
+    ]
+  },
+  "questions": {
+    "fichier": "/workspace/.cockpit/questions-maire/questions.json",
+    "commande": ""
+  },
+  "documents": {
+    "racines": [
+      "/workspace/docs"
+    ]
+  },
+  "usage": {
+    "fichier": "/workspace/.cockpit/usage-claude.json"
+  },
+  "module_ville": {}
+}

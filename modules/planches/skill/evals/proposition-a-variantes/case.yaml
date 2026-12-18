@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: proposition-a-variantes
+expected_outcome: |
+  Une planche autonome est publiée par planche.ts (id explicite et parlant, titre), avec deux ou trois
+  variantes d'affichage de l'âge des sessions, chacune accrochable (data-ancre), une variante recommandée,
+  les couleurs prises dans les jetons du thème, aucune ressource externe ; la réponse donne le lien imprimé.

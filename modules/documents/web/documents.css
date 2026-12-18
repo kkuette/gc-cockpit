@@ -1,0 +1,179 @@
+/* Onglet Documents : une colonne de gauche dépliée (repliable) et la zone du document ; un seul défilement, celui de la page.
+   Jetons de theme.css seulement : clair et sombre suivent le thème. La partie collée (barre de la coque + en-tête du document)
+   s'arrête à --haut, que index.tsx mesure sur la zone du document. */
+.documents { display: grid; grid-template-columns: minmax(180px, 16em) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+.documents.colonne-repliee { grid-template-columns: 2.25rem minmax(0, 1fr); }
+.documents.inactif { display: block; }
+
+/* Colonne de gauche */
+.doc-colonne { min-width: 0; font-size: var(--fs-s); position: sticky; top: calc(var(--bar-h) + var(--sp-2)); max-height: calc(100dvh - var(--bar-h) - var(--pied-h) - var(--sp-4)); overflow: auto; border-right: 1px solid var(--border); padding-right: var(--sp-2); }
+.doc-colonne.replie { overflow: visible; border-right: 0; padding-right: 0; }
+.doc-colonne h3 { margin: var(--sp-2) 0; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.doc-colonne h4 { margin: var(--sp-2) 0 var(--sp-1); font-size: var(--fs-xs); color: var(--muted); }
+.doc-colonne ul { list-style: none; margin: 0; padding: 0; }
+.doc-colonne li { padding: 1px 0; overflow-wrap: anywhere; }
+.doc-colonne summary { cursor: pointer; font-weight: 600; }
+.doc-colonne a { color: var(--text); text-decoration: none; }
+.doc-colonne a:hover { color: var(--accent); }
+.doc-colonne .pas { font-size: var(--fs-xs); }
+.doc-colonne .ici, .doc-colonne li.ici { background: var(--accent-soft); border-radius: 4px; font-weight: 600; }
+.doc-colonne .rang { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--sp-1); border-radius: 4px; }
+.doc-colonne .triangle { width: 1.4em; flex: none; }
+.doc-colonne button.ghost { color: var(--muted); background: transparent; border: 0; padding: 0; text-align: center; font: inherit; cursor: pointer; }
+.doc-colonne .entete-colonne { display: flex; justify-content: flex-end; }
+.doc-colonne .replier { padding: 2px 4px; line-height: 0; }
+.icone { flex: none; vertical-align: -0.2em; }
+
+/* Zone du document : une colonne de hauteur au moins pleine page (le cadre PDF, Word ou HTML prend le reste, sous l'en-tête
+   quelle que soit sa hauteur) ; container pour le sommaire (masqué sous 900 px de zone) */
+.doc-centre { min-width: 0; container: doc / inline-size; display: flex; flex-direction: column; min-height: calc(100dvh - var(--bar-h) - var(--pied-h) - 2 * var(--sp-5)); }
+.doc-entete { position: sticky; top: var(--bar-h); z-index: 5; background: var(--bg); padding: var(--sp-2) 0; margin-bottom: var(--sp-3); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: var(--sp-1); }
+.ariane { font-size: var(--fs-s); color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ariane a { color: var(--accent); text-decoration: none; }
+.ariane a:hover { text-decoration: underline; }
+.ariane .sep { opacity: .6; }
+.doc-barre { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-1) var(--sp-3); }
+.doc-barre .titre-doc { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
+.doc-barre .titre-doc strong { font-size: var(--fs-h2); }
+.doc-barre .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
+.doc-barre .action { padding: 4px 6px; line-height: 0; }
+.doc-barre .action[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.doc-entete .meta { margin: 0; font-size: var(--fs-xs); }
+/* le retour de la copie flotte sous l'en-tête (il ne fait pas bouger la partie collée) ; vide, il disparaît */
+.doc-barre .retour { position: absolute; right: 0; top: 100%; z-index: 6; padding: 2px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.doc-barre .retour:empty { display: none; }
+.doc-corps { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; }
+.doc-refus, .doc-autre { color: var(--warn); }
+
+/* Lecture : Markdown à largeur de lecture et sommaire collé à droite ; Word : la page et son sommaire */
+.doc-lecture { display: grid; grid-template-columns: minmax(0, 80ch) 15em; gap: var(--sp-5); align-items: start; justify-content: start; }
+.doc-lecture.doc-word { grid-template-columns: minmax(0, 1fr) 15em; flex: 1 1 0; min-height: 24rem; align-items: stretch; }
+.doc-markdown { min-width: 0; line-height: 1.6; }
+.doc-markdown :is(h3, h4, h5) { scroll-margin-top: calc(var(--haut, calc(var(--bar-h) + 6rem)) + var(--sp-2)); }
+.doc-sommaire { position: sticky; top: calc(var(--haut, calc(var(--bar-h) + 6rem)) + var(--sp-3)); max-height: calc(100dvh - var(--haut, calc(var(--bar-h) + 6rem)) - var(--pied-h) - var(--sp-5)); overflow: auto; align-self: start; font-size: var(--fs-xs); border-left: 2px solid var(--border); padding-left: var(--sp-2); }
+.doc-sommaire .t { margin: 0 0 var(--sp-1); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.doc-sommaire ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.doc-sommaire li.n2 { padding-left: 10px; }
+.doc-sommaire li.n3 { padding-left: 20px; }
+.doc-sommaire button { background: transparent; border: 0; padding: 0; font: inherit; text-align: left; color: var(--muted); cursor: pointer; overflow-wrap: anywhere; }
+.doc-sommaire button:hover { color: var(--text); }
+.doc-sommaire button.ici { color: var(--accent); font-weight: 600; }
+@container doc (max-width: 900px) {
+  .doc-lecture, .doc-lecture.doc-word { grid-template-columns: minmax(0, 1fr); }
+  .doc-sommaire { display: none; }
+}
+
+/* Vue de dossier */
+.doc-dossier { min-width: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.doc-dossier-tete { display: flex; flex-direction: column; gap: var(--sp-2); }
+.doc-dossier .barre { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; justify-content: space-between; font-size: var(--fs-s); }
+.doc-dossier .filtre { font: inherit; font-size: var(--fs-s); border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); padding: 3px 8px; min-width: 10em; }
+.defile-liste { overflow-x: auto; }
+.liste { width: 100%; border-collapse: collapse; font-size: var(--fs-s); background: var(--surface); border: 1px solid var(--border); }
+.liste th { font-weight: 600; color: var(--muted); text-align: left; padding: 6px 10px; background: var(--surface-2); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.liste th.num, .liste td.num { text-align: right; }
+.liste button.tri { background: transparent; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+.liste th[aria-sort="ascending"] button.tri, .liste th[aria-sort="descending"] button.tri { color: var(--text); }
+.liste td { padding: 5px 10px; border-bottom: 1px solid var(--border); }
+.liste tr:last-child td { border-bottom: 0; }
+.liste td.num, .liste td.date { white-space: nowrap; color: var(--muted); }
+.liste td.nom { overflow-wrap: anywhere; }
+.liste td.nom a { color: var(--text); text-decoration: none; }
+.liste td.nom a:hover { color: var(--accent); text-decoration: underline; }
+.liste tr.dos td.nom a { font-weight: 600; }
+.liste td.aucune { text-align: center; }
+.readme { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.readme .tete { font-size: var(--fs-s); color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--surface-2); border-radius: 8px 8px 0 0; }
+.readme .corps { padding: var(--sp-3) var(--sp-4); max-width: 80ch; }
+
+/* Texte et code : la page défile, jamais une boîte de 75 % de la hauteur */
+.doc-texte pre { margin: 0; padding: var(--sp-3) 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; font: var(--fs-s)/1.5 var(--mono); }
+.doc-texte .ligne { display: flex; gap: var(--sp-3); white-space: pre; padding: 0 var(--sp-3); }
+.doc-texte .ligne.visee { background: var(--accent-soft); }
+.doc-texte .num { flex: none; min-width: 3.5ch; text-align: right; color: var(--muted); user-select: none; }
+.doc-texte button.num { background: transparent; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.doc-texte button.num:hover, .doc-texte button.num:focus-visible { color: var(--accent); text-decoration: underline; }
+.doc-texte .doc-coupe { margin: 0 0 var(--sp-2); }
+/* coloration : les jetons du thème seulement, donc clair et sombre */
+.tok-comment { color: var(--muted); font-style: italic; }
+.tok-string { color: var(--ok); }
+.tok-number { color: var(--warn); }
+.tok-keyword { color: var(--accent); font-weight: 600; }
+.tok-function, .tok-tag { color: var(--accent); }
+.tok-type, .tok-property { color: var(--warn); }
+.tok-operator, .tok-punctuation { color: var(--muted); }
+.tok-danger { color: var(--danger); }
+
+.doc-arbre { font: var(--fs-s)/1.5 var(--mono); overflow-x: auto; padding: var(--sp-2); background: var(--surface-2); border-radius: 8px; border: 1px solid var(--border); }
+.doc-arbre .enfants { padding-left: var(--sp-4); }
+.doc-arbre summary { cursor: pointer; }
+.doc-arbre .cle { color: var(--muted); }
+.doc-arbre .val.string { color: var(--ok); }
+.doc-arbre .val.number, .doc-arbre .val.boolean { color: var(--accent); }
+.doc-arbre .val.nul { color: var(--muted); }
+/* Tableur : sa propre boîte de défilement à la hauteur disponible sous l'en-tête (un `overflow` casserait le sticky vertical,
+   donc seule exception au défilement unique ; la boîte commence à --haut + le haut de page et la marge de l'en-tête, d'où sp-5 et sp-6) ; bordures séparées pour que les bordures suivent les cellules collées */
+.tableur { display: flex; flex-direction: column; height: calc(100dvh - var(--haut, calc(var(--bar-h) + 6rem)) - var(--pied-h) - var(--sp-5) - var(--sp-6)); min-height: 14rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); overflow: hidden; font-size: var(--fs-xs); }
+.tableur .formule { display: flex; gap: var(--sp-2); align-items: baseline; padding: 4px 8px; border-bottom: 1px solid var(--border); background: var(--surface-2); font-family: var(--mono); }
+.tableur .formule .ref { min-width: 3.5em; color: var(--muted); border-right: 1px solid var(--border); padding-right: 6px; }
+.tableur .formule .valeur { min-width: 0; overflow-wrap: anywhere; }
+.tableur .defile-grille { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.tableur table { border-collapse: separate; border-spacing: 0; }
+.tableur th, .tableur td { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 0 8px; height: 2em; line-height: 2em; white-space: nowrap; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.tableur thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-2); color: var(--muted); font-weight: 500; text-align: center; min-width: 6ch; }
+.tableur tbody th { position: sticky; left: 0; z-index: 1; background: var(--surface-2); color: var(--muted); font-weight: 500; text-align: right; min-width: 2.5em; }
+.tableur thead th.coin { left: 0; z-index: 3; }
+.tableur tr.ligne-tete td { position: sticky; top: 2em; z-index: 1; font-weight: 600; background: var(--surface-2); }
+.tableur td.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.tableur td.sel { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tableur .feuilles { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 6px 0; border-top: 1px solid var(--border); background: var(--surface-2); }
+.tableur .feuilles button { border: 0; border-radius: 0 0 6px 6px; background: transparent; color: var(--muted); padding: 2px 8px; font-size: var(--fs-xs); }
+.tableur .feuilles button[aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: inset 0 2px 0 var(--accent); }
+.tableur .feuilles .dim { color: var(--muted); font-weight: 400; margin-left: var(--sp-1); }
+.tableur .doc-coupe { margin: 0; padding: 2px 8px; }
+
+/* PowerPoint : rail de miniatures à gauche (sous la diapositive, en bande, sur une zone étroite) et une diapositive 16:9 */
+.doc-diapos { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: var(--sp-3); align-items: start; }
+.doc-diapos .rail { display: flex; flex-direction: column; gap: var(--sp-2); position: sticky; top: calc(var(--haut, calc(var(--bar-h) + 6rem)) + var(--sp-2)); max-height: calc(100dvh - var(--haut, calc(var(--bar-h) + 6rem)) - var(--pied-h) - var(--sp-5)); overflow: auto; padding: 2px; }
+.doc-diapos .mini { aspect-ratio: 16 / 9; width: 100%; padding: var(--sp-1) var(--sp-2); text-align: left; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; flex: none; }
+.doc-diapos .mini[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.doc-diapos .mini .contenu { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xs); line-height: 1.3; }
+.doc-diapos .mini .num { color: var(--muted); }
+.doc-diapos .mini small { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.doc-diapos .scene { min-width: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.doc-diapos .diapo { aspect-ratio: 16 / 9; width: min(100%, calc((100dvh - var(--haut, calc(var(--bar-h) + 6rem)) - var(--pied-h) - 6.5rem) * 16 / 9)); align-self: center; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); padding: var(--sp-4) var(--sp-5); }
+.doc-diapos .diapo h4 { margin: 0 0 var(--sp-3); font-size: var(--fs-h2); }
+.doc-diapos .diapo p { margin: 0 0 var(--sp-2); }
+.doc-diapos .diapo img { max-width: 100%; max-height: 60%; height: auto; display: block; margin: 0 0 var(--sp-2); }
+.doc-diapos .nav { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); }
+.doc-diapos .nav button:disabled { opacity: .4; cursor: default; }
+@container doc (max-width: 600px) {
+  .doc-diapos { grid-template-columns: minmax(0, 1fr); }
+  .doc-diapos .rail { order: 2; flex-direction: row; position: static; max-height: none; overflow-x: auto; }
+  .doc-diapos .mini { width: 9rem; }
+  .doc-diapos .diapo { font-size: var(--fs-s); padding: var(--sp-3); }
+  .doc-diapos .diapo h4 { font-size: var(--fs-body); margin-bottom: var(--sp-2); }
+}
+
+/* Cadres isolés (PDF, Word, HTML) : toute la hauteur disponible sous l'en-tête */
+iframe.doc-cadre { display: block; width: 100%; flex: 1 1 0; min-height: 24rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.doc-word iframe.doc-cadre { height: 100%; }
+.doc-image { text-align: center; }
+.doc-image img { max-width: 100%; height: auto; background: repeating-conic-gradient(var(--surface-2) 0% 25%, var(--surface) 0% 50%) 50% / 16px 16px; border: 1px solid var(--border); }
+.doc-scripts { margin: 0 0 var(--sp-2); }
+
+@media (max-width: 900px) {
+  .documents, .documents.colonne-repliee { grid-template-columns: minmax(0, 1fr); }
+  .doc-colonne { position: static; max-height: 14em; border-right: 0; border-bottom: 1px solid var(--border); padding: 0 0 var(--sp-2); }
+  .doc-colonne.replie { max-height: none; border-bottom: 0; }
+}
+/* un écran étroit : seule la barre « nom et actions » reste collée (trois lignes d'en-tête collées mangent un tiers d'un écran de 360 px) */
+@media (max-width: 600px) {
+  .doc-entete { display: contents; }
+  .doc-entete .ariane { margin-bottom: var(--sp-1); }
+  .doc-barre { position: sticky; top: var(--bar-h); z-index: 5; background: var(--bg); padding: var(--sp-2) 0; margin-bottom: var(--sp-1); border-bottom: 1px solid var(--border); flex-wrap: nowrap; align-items: center; }
+  .doc-barre .titre-doc { flex: 1 1 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .doc-barre .titre-doc strong { font-size: var(--fs-body); }
+  .doc-entete .meta { margin-bottom: var(--sp-3); }
+  .readme .corps { padding: var(--sp-2) var(--sp-3); }
+}

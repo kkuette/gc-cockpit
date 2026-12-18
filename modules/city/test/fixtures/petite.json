@@ -1,0 +1,230 @@
+{
+ "status": {
+  "name": "ville-factice",
+  "uptime_sec": 3600,
+  "agents": {
+   "running": 6,
+   "total": 7,
+   "suspended": 1,
+   "quarantined": 0
+  },
+  "work": {
+   "in_progress": 3
+  },
+  "rigs": {
+   "total": 2,
+   "suspended": 1
+  },
+  "rig_details": [
+   {
+    "name": "rig-01",
+    "path": "/chemin/factice/rig-01",
+    "suspended": false
+   },
+   {
+    "name": "rig-02",
+    "path": "/chemin/factice/rig-02",
+    "suspended": true
+   }
+  ]
+ },
+ "sessions": [
+  {
+   "id": "ses-00",
+   "alias": "mayor",
+   "session_name": "maire-00",
+   "template": "mayor",
+   "title": "maire",
+   "rig": null,
+   "running": true,
+   "state": "active",
+   "activity": "idle",
+   "active_bead": null,
+   "last_active": "2026-10-21T05:00:00Z",
+   "context_pct": 12,
+   "model": "modele-a"
+  },
+  {
+   "id": "ses-01",
+   "alias": "rig-01/agent-01",
+   "session_name": "agent-01-s",
+   "template": "worker",
+   "title": "agent-01",
+   "rig": "rig-01",
+   "running": true,
+   "state": "active",
+   "activity": "in-turn",
+   "active_bead": "bd-101",
+   "last_active": "2026-10-21T05:01:00Z",
+   "context_pct": 40,
+   "model": "modele-a"
+  },
+  {
+   "id": "ses-02",
+   "alias": "rig-01/agent-02",
+   "session_name": "agent-02-s",
+   "template": "worker",
+   "title": "agent-02",
+   "rig": "rig-01",
+   "running": true,
+   "state": "active",
+   "activity": "idle",
+   "active_bead": null,
+   "last_active": "2026-10-21T04:50:00Z",
+   "context_pct": 5,
+   "model": "modele-b"
+  },
+  {
+   "id": "ses-03",
+   "alias": "rig-01/agent-03",
+   "session_name": "agent-03-s",
+   "template": "worker",
+   "title": "agent-03",
+   "rig": "rig-01",
+   "running": true,
+   "state": "active",
+   "activity": "idle",
+   "active_bead": "bd-103",
+   "last_active": "2026-10-21T04:55:00Z",
+   "context_pct": 70,
+   "model": "modele-b"
+  },
+  {
+   "id": "ses-04",
+   "alias": "rig-01/agent-04",
+   "session_name": "agent-04-s",
+   "template": "worker",
+   "title": "agent-04",
+   "rig": "rig-01",
+   "running": true,
+   "state": "active",
+   "activity": "in-turn",
+   "active_bead": "st-1",
+   "last_active": "2026-10-21T05:02:00Z",
+   "context_pct": 25,
+   "model": "modele-a"
+  },
+  {
+   "id": "ses-05",
+   "alias": "rig-02/agent-05",
+   "session_name": "agent-05-s",
+   "template": "worker",
+   "title": "agent-05",
+   "rig": "rig-02",
+   "running": true,
+   "state": "active",
+   "activity": null,
+   "active_bead": null,
+   "last_active": null,
+   "context_pct": null,
+   "model": null
+  },
+  {
+   "id": "ses-06",
+   "alias": "rig-01/agent-06",
+   "session_name": "agent-06-s",
+   "template": "worker",
+   "title": "agent-06",
+   "rig": "rig-01",
+   "running": false,
+   "state": "closed",
+   "activity": null,
+   "active_bead": null,
+   "last_active": "2026-10-20T10:00:00Z",
+   "context_pct": null,
+   "model": "modele-a"
+  }
+ ],
+ "beads": [
+  {
+   "id": "bd-101",
+   "title": "module tickets : onglets (#2)",
+   "status": "in_progress",
+   "assignee": "ses-01",
+   "updated_at": "2026-10-21T05:01:00Z",
+   "priority": 2,
+   "metadata": {}
+  },
+  {
+   "id": "bd-103",
+   "title": "revue du plan sans numéro de ticket",
+   "status": "in_progress",
+   "assignee": "ses-03",
+   "updated_at": "2026-10-21T04:55:00Z",
+   "priority": 2,
+   "metadata": {}
+  },
+  {
+   "id": "wf-1",
+   "title": "do-work : exemple factice",
+   "status": "in_progress",
+   "assignee": null,
+   "updated_at": "2026-10-21T05:00:00Z",
+   "priority": 2,
+   "metadata": {
+    "gc.kind": "workflow",
+    "gc.formula_name": "do-work",
+    "gc.var.issue": "bd-999"
+   }
+  },
+  {
+   "id": "st-1",
+   "title": "Implement owned work",
+   "status": "in_progress",
+   "assignee": "ses-04",
+   "updated_at": "2026-10-21T05:02:00Z",
+   "priority": 2,
+   "metadata": {
+    "gc.step_id": "implement",
+    "gc.root_bead_id": "wf-1",
+    "gc.attempt": "1"
+   }
+  },
+  {
+   "id": "st-2",
+   "title": "Étape sans racine connue",
+   "status": "in_progress",
+   "assignee": null,
+   "updated_at": "2026-10-21T05:02:00Z",
+   "priority": 2,
+   "metadata": {
+    "gc.step_id": "review",
+    "gc.root_bead_id": "wf-absent"
+   }
+  }
+ ],
+ "mail": [
+  {
+   "subject": "point d'étape",
+   "created_at": "2026-10-21T04:00:00Z",
+   "body": "corps confidentiel factice",
+   "from": "rig-01/agent-01",
+   "to": "mayor",
+   "read": false,
+   "rig": "rig-01"
+  },
+  {
+   "subject": "point d'étape",
+   "created_at": "2026-10-21T04:30:00Z",
+   "from": "rig-01/agent-01",
+   "to": "mayor",
+   "read": true,
+   "rig": "rig-01"
+  },
+  {
+   "subject": "BLOCKED: attente d'une décision",
+   "created_at": "2026-10-21T03:00:00Z",
+   "from": "rig-01/agent-03",
+   "to": "human",
+   "read": false,
+   "rig": "rig-01"
+  },
+  {
+   "subject": "ESCALATION: contrôle périodique",
+   "created_at": "2026-10-21T02:00:00Z",
+   "from": "human",
+   "to": "human",
+   "read": true
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+{
+  "nom": "__NOM__",
+  "version": "0.1.0",
+  "description": "À décrire en une phrase.",
+  "coeur": 1,
+  "onglets": [{ "id": "__ID__", "titre": "__NOM__" }]
+}

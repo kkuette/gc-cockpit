@@ -1,0 +1,1 @@
+{ "nom": "sourcesdeux", "version": "0.0.1", "description": "Module de test (#95) : `sources` est une fonction de la config et des projets (une source du cœur par projet).", "coeur": 1, "onglets": [], "projets": true }

@@ -1,0 +1,42 @@
+/* La colonne des maires (#101, D-8). Toutes les règles commencent par .maires-page ou .col-maires ; maire.css n'est pas touché.
+   Jetons du cockpit seulement (--surface, --border, --accent, --ok, --warn, --muted, --sp-*, --fs-*). */
+.maires-page { display: flex; align-items: stretch; height: calc(100dvh - var(--bar-h) - var(--pied-h, 0px)); background: var(--surface); }
+.maires-page > .page-maire { flex: 1; min-width: 0; min-height: 0; height: auto; }
+
+.col-maires { flex: 0 0 clamp(240px, 22vw, 320px); box-sizing: border-box; min-width: 0; overflow-y: auto; padding: var(--sp-3); background: var(--surface-2); border-right: 1px solid var(--border); }
+.col-maires .col-liste { display: flex; flex-direction: column; gap: var(--sp-2); }
+.col-maires .col-projet { min-width: 0; }
+.col-maires .col-titre { margin: 0 0 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.col-maires .col-attente { color: var(--warn); font-weight: 700; }
+.col-maires ul { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.col-maires .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Une ligne de maire : le radio couvre toute la ligne (invisible), la ligne est la zone cliquable. */
+.col-maires .col-ligne { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 2px var(--sp-2); align-items: center; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: 10px; background: var(--surface); min-width: 0; cursor: pointer; }
+.col-maires li.choisi .col-ligne { border-color: var(--accent); background: var(--accent-soft); }
+.col-maires input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.col-maires .col-ligne:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.col-maires .col-av { grid-row: 1 / span 3; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: var(--fs-s); background: var(--surface-2); border: 1px solid var(--border); }
+.col-maires .col-nom { font-weight: 600; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; min-width: 0; }
+.col-maires .col-etat { font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
+.col-maires .col-etat.travaille { color: var(--ok); }
+.col-maires .col-etat.attend { color: var(--warn); }
+.col-maires .col-etat.repos { color: var(--muted); }
+.col-maires .col-sous { grid-column: 2; font-size: var(--fs-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.col-maires .col-cpt { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; font-size: var(--fs-xs); }
+.col-maires .col-cpt span { padding: 0 7px; border-radius: 5px; line-height: 1.6; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
+.col-maires .col-cpt span.nl { border-color: var(--accent); font-weight: 600; }
+.col-maires .col-cpt span.echec { border-color: var(--danger); font-weight: 600; }
+
+/* Repli : bouton « Changer de maire » et phrase de résumé (D-10). */
+.col-maires .col-repli { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin: 0 0 var(--sp-2); }
+.col-maires .col-changer { padding: 4px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--surface); color: var(--text); font-weight: 600; font-size: var(--fs-s); cursor: pointer; }
+.col-maires .col-resume { font-size: var(--fs-xs); color: var(--warn); font-weight: 600; }
+
+/* Largeur étroite (celle de la coque, 900 px) : la colonne passe au-dessus du fil. maire.css donne à .page-maire une hauteur fixe ;
+   ici la hauteur va à .maires-page et la section prend le reste. */
+@media (max-width: 900px) {
+  .maires-page { flex-direction: column; }
+  .maires-page > .col-maires { flex: 0 0 auto; max-height: 40dvh; border-right: 0; border-bottom: 1px solid var(--border); }
+  .maires-page > .page-maire { flex: 1; min-height: 0; height: auto; }
+}

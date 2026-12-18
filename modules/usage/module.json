@@ -1,0 +1,9 @@
+{
+  "nom": "usage",
+  "version": "0.1.0",
+  "coeur": 1,
+  "description": "Usage de l'abonnement Claude (fenêtre de 5 h, semaine), relevé par la ligne d'état de Claude Code.",
+  "titre": "Usage de l'abonnement",
+  "onglets": [{ "id": "usage", "titre": "Usage" }],
+  "indicateur": { "sujet": "indicateur", "ancre": "usage" }
+}

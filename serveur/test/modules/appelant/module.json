@@ -1,0 +1,1 @@
+{ "nom": "appelant", "version": "0.0.1", "description": "Module de test : appelle les commandes d'un autre module par ctx.commande et rend ce qu'il reçoit.", "coeur": 1, "onglets": [] }

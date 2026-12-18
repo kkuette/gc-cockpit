@@ -1,0 +1,17 @@
+# Dépendances et sorties de construction
+/node_modules/
+/coque/
+
+# Éditeurs et système
+.idea/
+.vscode/*
+.DS_Store
+Thumbs.db
+
+# Exécution de Gas City et des beads
+/.gc/
+/.beads/
+/.beads.gate.lock
+
+# Marque de vérification de l'image (outils/marque.ts) : écrite à la construction, jamais versionnée
+/.verifie.json

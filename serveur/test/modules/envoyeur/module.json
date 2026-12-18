@@ -1,0 +1,1 @@
+{ "nom": "envoyeur", "version": "0.0.1", "description": "Module de test (#121) : relaie un message au maire par ctx.commande('maire.envoyer'), comme le font les planches et les questions.", "coeur": 1, "onglets": [] }

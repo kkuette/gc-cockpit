@@ -1,0 +1,21 @@
+# ANNEXE : le geste à la main, pour une ville SANS opérateur (ou un opérateur sans `spec.supervisor.api`). Sous l'opérateur, ne pas
+# poser ce fichier : le champ `spec.supervisor.api` de la `City` le fait (deploiement/city-api.exemple.yaml, docs/deploiement-k8s.md, §3).
+#
+# /gc/home/.gc/supervisor.toml : le fichier que `gc supervisor run` lit au démarrage (docs/deploiement-k8s.md, §3, annexe).
+# Sur le volume de la ville, sous-chemin `home/.gc/supervisor.toml` (le HOME du superviseur est /gc/home, GC_HOME n'est pas posé :
+# internal/supervisor/config.go, DefaultHome puis ConfigPath). Sans `spec.supervisor.api`, rien dans l'opérateur ne l'écrit ni ne le remplace.
+# `bind`, `allow_mutations` et `allowed_hosts` ne sont lus qu'au démarrage : après un changement, le pod du superviseur redémarre.
+#
+# Noms d'exemple à remplacer : `ville-miroir-api` (le Service qui porte l'API ; sans opérateur, à créer soi-même).
+[supervisor]
+# Toutes les adresses du pod : le cockpit joint le pod par son Service, dont l'adresse IP n'est pas connue d'avance. Un `bind` autre que
+# la boucle locale met le superviseur en LECTURE SEULE tant que `allow_mutations` n'est pas posé. Les clients de gc DANS le pod
+# (l'agent de l'opérateur, `gc` lancé par une session) joignent toujours 127.0.0.1 : 0.0.0.0 devient 127.0.0.1 de leur côté.
+bind = "0.0.0.0"
+allow_mutations = true
+# Le nom que le cockpit présente dans `Host`, sans port, en minuscules, sans joker. Toute autre valeur, hors boucle locale : 421, même en GET.
+allowed_hosts = ["ville-miroir-api"]
+# L'acquittement du palier A (conception §3.2, moyen A, le temps de l'étape 1) : sans clé de vérification d'écriture, un bind non
+# local avec `allow_mutations` refuse de démarrer (garde G10). Équivalent : la variable GC_CITY_WRITE_ALLOW_UNVERIFIED=1 du superviseur
+# (`supervisor.env` de la `City` : le nom n'est pas réservé par l'opérateur). L'étape 2 remplace cette ligne par `write_auth_verify_key`.
+write_auth_allow_unverified = true

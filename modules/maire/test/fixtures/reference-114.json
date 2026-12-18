@@ -1,0 +1,488 @@
+{
+  "base": {
+    "variante": "base",
+    "manifeste_version_ignoree": true,
+    "commandes": [
+      "annuler_claude",
+      "approuver",
+      "commandes",
+      "envoyer",
+      "geste",
+      "historique",
+      "image_adresse",
+      "interrompre",
+      "modifier",
+      "modifier_claude",
+      "piece_adresse",
+      "piece_annuler",
+      "piece_debut",
+      "piece_fin",
+      "piece_morceau",
+      "precedents",
+      "relancer",
+      "repondre",
+      "retirer",
+      "sous_agent",
+      "touches"
+    ],
+    "retours": {
+      "note": {
+        "ok": {
+          "debut": {
+            "id": "ID16-1",
+            "nom": "note.txt"
+          },
+          "morceau": {
+            "recu": 29
+          },
+          "fin": {
+            "id": "ID16-1",
+            "nom": "note.txt",
+            "type": "text/plain",
+            "taille": 29,
+            "jour": "AAAA-MM-JJ"
+          }
+        }
+      },
+      "image": {
+        "ok": {
+          "debut": {
+            "id": "ID16-2",
+            "nom": "capture.png"
+          },
+          "morceau": {
+            "recu": 37
+          },
+          "fin": {
+            "id": "ID16-2",
+            "nom": "capture.png",
+            "type": "image/png",
+            "taille": 37,
+            "jour": "AAAA-MM-JJ"
+          }
+        }
+      },
+      "adresse_note": {
+        "ok": {
+          "adresse": "/document/pieces/AAAA-MM-JJ/ID16-1"
+        }
+      },
+      "adresse_inconnue": {
+        "refus": "404 pièce introuvable"
+      },
+      "document_note": {
+        "type": "application/octet-stream",
+        "telechargement": true,
+        "octets": 29,
+        "sha256": "ed717774e41b8cd9d3434c28a76f65a35b38deac3ddf2e9e1bfcf097f0216e27"
+      },
+      "document_image": {
+        "type": "image/png",
+        "telechargement": false,
+        "octets": 37,
+        "sha256": "c2400556cf13ab60167ebb5ecfed8893457431c418b373af6adf7f7903d7afd5"
+      },
+      "document_inconnu": null,
+      "annulee": {
+        "ok": {
+          "debut": {
+            "id": "ID16-3",
+            "nom": "brouillon.txt"
+          },
+          "morceau": {
+            "recu": 29
+          },
+          "fin": {
+            "id": "ID16-3",
+            "nom": "brouillon.txt",
+            "type": "text/plain",
+            "taille": 29,
+            "jour": "AAAA-MM-JJ"
+          }
+        }
+      },
+      "annuler": {
+        "ok": {
+          "ok": true
+        }
+      },
+      "fin_fausse": {
+        "refus": "400 empreinte fausse : le fichier reçu n’est pas celui envoyé"
+      },
+      "envoyer": {
+        "ok": {
+          "status": "accepted"
+        }
+      },
+      "envoyer_encore": {
+        "refus": "409 pièce déjà envoyée"
+      },
+      "adresse_envoyee": {
+        "ok": {
+          "adresse": "/document/pieces/AAAA-MM-JJ/ID16-1"
+        }
+      },
+      "document_envoyee": {
+        "type": "application/octet-stream",
+        "telechargement": true,
+        "octets": 29,
+        "sha256": "ed717774e41b8cd9d3434c28a76f65a35b38deac3ddf2e9e1bfcf097f0216e27"
+      }
+    },
+    "pieces_etat": [
+      "AAAA-MM-JJ d 700",
+      "AAAA-MM-JJ d 700",
+      "AAAA-MM-JJ/ID16-1-note.txt f 600 29",
+      "AAAA-MM-JJ/ID16-2-capture.png f 600 37",
+      "AAAA-MM-JJ/ID16-7-ancienne.txt f 644 31"
+    ],
+    "pieces_isole": {
+      "avant": [
+        "AAAA-MM-JJ d 700",
+        "AAAA-MM-JJ/.ID16-6.part f 600 29",
+        "AAAA-MM-JJ/ID16-5-une.txt f 600 29"
+      ],
+      "purger": 1,
+      "apres_purger": [
+        "AAAA-MM-JJ d 700",
+        "AAAA-MM-JJ/ID16-5-une.txt f 600 29"
+      ],
+      "menage": 2,
+      "apres_menage": [
+        "AAAA-MM-JJ d 700"
+      ]
+    },
+    "remis_maire_1": [],
+    "remis_maire_2": [],
+    "requetes_gas_city": [
+      "GET /v0/city/essai/session/s-maire-1/pending",
+      "GET /v0/city/essai/session/s-maire-1/stream",
+      "GET /v0/city/essai/session/s-maire-2/pending",
+      "GET /v0/city/essai/session/s-maire-2/stream",
+      "POST /v0/city/essai/session/s-maire-2/submit"
+    ],
+    "soumis": [
+      {
+        "sid": "s-maire-2",
+        "corps": {
+          "message": "voici la note et la capture\n\n[Pièce jointe : note.txt · text/plain · 29 o · RACINE/etat/pieces/AAAA-MM-JJ/ID16-1-note.txt]\n[Pièce jointe : capture.png · image/png · 37 o · RACINE/etat/pieces/AAAA-MM-JJ/ID16-2-capture.png]"
+        }
+      }
+    ],
+    "trame_etat_maire_2": {
+      "sid": "s-maire-2",
+      "tmux": "mayor-maire-2",
+      "epoch": 0,
+      "activity": null,
+      "pending": null,
+      "question": null,
+      "error": null,
+      "api": null,
+      "ts": 0,
+      "source": "fichier",
+      "invite": null,
+      "live": {
+        "etat": "repos",
+        "depuis": null,
+        "outil": null,
+        "outil_ts": null,
+        "message": null,
+        "evenement": null,
+        "ts": null
+      },
+      "lo": 1,
+      "older": false,
+      "trop": false,
+      "e": "HORLOGE",
+      "now": 0,
+      "repos": false,
+      "gestes": [
+        "interrompre"
+      ],
+      "file": {
+        "panneau": [],
+        "claude": []
+      }
+    },
+    "fil_maire_2": [
+      {
+        "n": 1,
+        "role": "user",
+        "text": "avant",
+        "ts": "HORLOGE",
+        "tool": false,
+        "sys": null,
+        "e": "HORLOGE"
+      },
+      {
+        "n": 2,
+        "role": "assistant",
+        "text": "bonjour",
+        "ts": "HORLOGE",
+        "tool": false,
+        "sys": null,
+        "e": "HORLOGE"
+      }
+    ],
+    "journal": [
+      "projet-a/maire-2 : envoi : pieces · capture N ms · gc N ms · total N ms · livré"
+    ],
+    "fichier_envois_maire_2": false,
+    "exception_maire_1": {
+      "maire_1_debut": {
+        "ok": {
+          "id": "ID16-1",
+          "nom": "chez-un-autre.txt"
+        }
+      },
+      "maire_1_annuler": {
+        "ok": {
+          "ok": true
+        }
+      }
+    }
+  },
+  "acces": {
+    "variante": "acces",
+    "manifeste_version_ignoree": true,
+    "commandes": [
+      "annuler_claude",
+      "approuver",
+      "commandes",
+      "envoyer",
+      "geste",
+      "historique",
+      "image_adresse",
+      "interrompre",
+      "modifier",
+      "modifier_claude",
+      "piece_adresse",
+      "piece_annuler",
+      "piece_debut",
+      "piece_fin",
+      "piece_morceau",
+      "precedents",
+      "relancer",
+      "repondre",
+      "retirer",
+      "sous_agent",
+      "touches"
+    ],
+    "retours": {
+      "note": {
+        "ok": {
+          "debut": {
+            "id": "ID16-1",
+            "nom": "note.txt"
+          },
+          "morceau": {
+            "recu": 29
+          },
+          "fin": {
+            "id": "ID16-1",
+            "nom": "note.txt",
+            "type": "text/plain",
+            "taille": 29,
+            "jour": "AAAA-MM-JJ"
+          }
+        }
+      },
+      "image": {
+        "ok": {
+          "debut": {
+            "id": "ID16-2",
+            "nom": "capture.png"
+          },
+          "morceau": {
+            "recu": 37
+          },
+          "fin": {
+            "id": "ID16-2",
+            "nom": "capture.png",
+            "type": "image/png",
+            "taille": 37,
+            "jour": "AAAA-MM-JJ"
+          }
+        }
+      },
+      "adresse_note": {
+        "ok": {
+          "adresse": "/document/pieces/AAAA-MM-JJ/ID16-1"
+        }
+      },
+      "adresse_inconnue": {
+        "refus": "404 pièce introuvable"
+      },
+      "document_note": {
+        "type": "application/octet-stream",
+        "telechargement": true,
+        "octets": 29,
+        "sha256": "ed717774e41b8cd9d3434c28a76f65a35b38deac3ddf2e9e1bfcf097f0216e27"
+      },
+      "document_image": {
+        "type": "image/png",
+        "telechargement": false,
+        "octets": 37,
+        "sha256": "c2400556cf13ab60167ebb5ecfed8893457431c418b373af6adf7f7903d7afd5"
+      },
+      "document_inconnu": null,
+      "annulee": {
+        "ok": {
+          "debut": {
+            "id": "ID16-3",
+            "nom": "brouillon.txt"
+          },
+          "morceau": {
+            "recu": 29
+          },
+          "fin": {
+            "id": "ID16-3",
+            "nom": "brouillon.txt",
+            "type": "text/plain",
+            "taille": 29,
+            "jour": "AAAA-MM-JJ"
+          }
+        }
+      },
+      "annuler": {
+        "ok": {
+          "ok": true
+        }
+      },
+      "fin_fausse": {
+        "refus": "400 empreinte fausse : le fichier reçu n’est pas celui envoyé"
+      },
+      "envoyer": {
+        "ok": {
+          "status": "accepted"
+        }
+      },
+      "envoyer_encore": {
+        "refus": "409 pièce déjà envoyée"
+      },
+      "adresse_envoyee": {
+        "ok": {
+          "adresse": "/document/pieces/AAAA-MM-JJ/ID16-1"
+        }
+      },
+      "document_envoyee": {
+        "type": "application/octet-stream",
+        "telechargement": true,
+        "octets": 29,
+        "sha256": "ed717774e41b8cd9d3434c28a76f65a35b38deac3ddf2e9e1bfcf097f0216e27"
+      }
+    },
+    "pieces_etat": [
+      "AAAA-MM-JJ d 700",
+      "AAAA-MM-JJ d 700",
+      "AAAA-MM-JJ/ID16-1-note.txt f 600 29",
+      "AAAA-MM-JJ/ID16-2-capture.png f 600 37",
+      "AAAA-MM-JJ/ID16-7-ancienne.txt f 644 31"
+    ],
+    "pieces_isole": {
+      "avant": [
+        "AAAA-MM-JJ d 700",
+        "AAAA-MM-JJ/.ID16-6.part f 600 29",
+        "AAAA-MM-JJ/ID16-5-une.txt f 600 29"
+      ],
+      "purger": 1,
+      "apres_purger": [
+        "AAAA-MM-JJ d 700",
+        "AAAA-MM-JJ/ID16-5-une.txt f 600 29"
+      ],
+      "menage": 2,
+      "apres_menage": [
+        "AAAA-MM-JJ d 700"
+      ]
+    },
+    "remis_maire_1": [],
+    "remis_maire_2": [],
+    "requetes_gas_city": [
+      "GET /v0/city/essai/session/s-maire-1/pending",
+      "GET /v0/city/essai/session/s-maire-1/stream",
+      "GET /v0/city/essai/session/s-maire-2/pending",
+      "GET /v0/city/essai/session/s-maire-2/stream",
+      "POST /v0/city/essai/session/s-maire-2/submit"
+    ],
+    "soumis": [
+      {
+        "sid": "s-maire-2",
+        "corps": {
+          "message": "voici la note et la capture\n\n[Pièce jointe : note.txt · text/plain · 29 o · RACINE/etat/pieces/AAAA-MM-JJ/ID16-1-note.txt]\n[Pièce jointe : capture.png · image/png · 37 o · RACINE/etat/pieces/AAAA-MM-JJ/ID16-2-capture.png]"
+        }
+      }
+    ],
+    "trame_etat_maire_2": {
+      "sid": "s-maire-2",
+      "tmux": "mayor-maire-2",
+      "epoch": 0,
+      "activity": null,
+      "pending": null,
+      "question": null,
+      "error": null,
+      "api": null,
+      "ts": 0,
+      "source": "fichier",
+      "invite": null,
+      "live": {
+        "etat": "repos",
+        "depuis": null,
+        "outil": null,
+        "outil_ts": null,
+        "message": null,
+        "evenement": null,
+        "ts": null
+      },
+      "lo": 1,
+      "older": false,
+      "trop": false,
+      "e": "HORLOGE",
+      "now": 0,
+      "repos": false,
+      "gestes": [
+        "interrompre"
+      ],
+      "file": {
+        "panneau": [],
+        "claude": []
+      }
+    },
+    "fil_maire_2": [
+      {
+        "n": 1,
+        "role": "user",
+        "text": "avant",
+        "ts": "HORLOGE",
+        "tool": false,
+        "sys": null,
+        "e": "HORLOGE"
+      },
+      {
+        "n": 2,
+        "role": "assistant",
+        "text": "bonjour",
+        "ts": "HORLOGE",
+        "tool": false,
+        "sys": null,
+        "e": "HORLOGE"
+      }
+    ],
+    "journal": [
+      "projet-a/maire-2 : envoi : pieces · capture N ms · gc N ms · total N ms · livré"
+    ],
+    "fichier_envois_maire_2": false,
+    "exception_maire_1": {
+      "maire_1_debut": {
+        "ok": {
+          "id": "ID16-1",
+          "nom": "chez-un-autre.txt"
+        }
+      },
+      "maire_1_annuler": {
+        "ok": {
+          "ok": true
+        }
+      }
+    }
+  }
+}

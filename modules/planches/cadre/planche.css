@@ -1,0 +1,18 @@
+/* Base d'une planche, injectée par le module planches après theme.css : la planche se
+   lit comme le reste du cockpit (palette, typographie, clair ou sombre) ; ses
+   propres styles, déclarés après, l'emportent. Absente d'une planche `propre` (planche.ts publier --style
+   propre) ; le style des ancres et de la sélection est dans ancres.css, injecté dans les deux cas. */
+html { color-scheme: light }
+@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) { color-scheme: dark } }
+html[data-theme="dark"] { color-scheme: dark }
+body { margin: 0; padding: var(--sp-4) var(--sp-5); background: var(--surface); color: var(--text);
+       font: var(--fs-body)/var(--lh) var(--sans); -webkit-font-smoothing: antialiased; overflow-y: hidden }
+h1, h2, h3 { font-weight: 600; margin: var(--sp-4) 0 var(--sp-2) }
+h1 { font-size: var(--fs-h1) } h2 { font-size: var(--fs-h2) } h3 { font-size: var(--fs-body) }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums }
+th, td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid var(--border) }
+th { color: var(--muted); font-size: var(--fs-s); font-weight: 600 }
+code, pre, .mono { font-family: var(--mono); font-size: var(--fs-s) }
+svg { max-width: 100%; height: auto }
+svg text { fill: var(--text); font-family: var(--sans) }
+.ok { color: var(--ok) } .warn { color: var(--warn) } .bad { color: var(--danger) } .dim { color: var(--muted) }

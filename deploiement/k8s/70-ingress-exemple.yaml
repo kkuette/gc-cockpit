@@ -1,0 +1,81 @@
+# Ingress D'EXEMPLE, entièrement commenté : l'entrée web, son nom, son TLS et l'authentification de l'utilisateur sont ceux du cluster,
+# pas ceux de ce dépôt (conception §3.1). À adapter puis à décommenter. Rien ici n'est appliqué par `kubectl apply -f deploiement/k8s/`.
+# ÉPROUVÉ EN PARTIE sur la ville miroir (2026-12-09), variante Traefik ci-dessous : SANS SESSION, toute requête (`/`, `/ws`, `/cadre/…`,
+# `/sonde`) est renvoyée à l'authentification, identité et jeton forgés compris, et rien n'atteint le relais (V22). NON ÉTABLI : le
+# chemin AVEC session (V23, V24, V26 : il faut un navigateur et une session) et les gestes de l'interface. La variante nginx n'a jamais
+# tourné. Chaque ligne reste à contrôler par les vérifications V14 et V22 à V27 de docs/deploiement-k8s.md.
+#
+# L'AUTHENTIFICATION DÉLÉGUÉE EST LA SEULE PORTE. Le cockpit n'a plus de jeton de navigateur : il n'admet une requête que si elle vient
+# du relais local, avec le jeton du relais, ET porte l'identité d'une personne de `utilisateurs` (en-tête `Remote-User`, ou celui de
+# `identite_entete`). Cette identité, c'est l'entrée web qui la pose, après avoir fait authentifier la personne (Authelia ou
+# équivalent). Le cockpit ne peut pas voir si l'en-tête vient de l'entrée ou d'un client qui le forge : tout repose sur ce fichier.
+#
+# Ce que l'entrée DOIT faire, en toutes lettres :
+#   1. REMPLACER OU EFFACER tout en-tête d'identité venu du client (`Remote-User`, le nom réglé par `identite_entete`, `Remote-Groups`,
+#      `Remote-Email`, `Remote-Name`) avant de poser celui que l'authentification établit. Avec `auth-response-headers` (nginx) ou
+#      `authResponseHeaders` (Traefik), la valeur renvoyée par l'authentification remplace `Remote-User` ; CONTRÔLER que les autres
+#      noms ne passent pas tels quels (V24), et que l'en-tête n'est pas gardé tel quel quand l'authentification n'en renvoie aucun.
+#   2. N'acheminer RIEN sans authentification admise : aucun chemin « sans auth » sur ce nom, ni `/ws` (la WebSocket, dont l'identité
+#      est jugée à l'ouverture), ni `/cadre/…` (le document d'une planche, servi dans un cadre : il est jugé comme toute requête).
+#   3. Garder `Host` égal au nom public (celui de `noms` de la config et du relais local) et relayer l'Upgrade WebSocket.
+#   4. Rester la SEULE entrée du relais local (port 8080) : la NetworkPolicy de 50-reseau.yaml ne l'ouvre qu'à elle. L'espace de noms
+#      et l'étiquette du contrôleur d'entrée y sont ceux du cluster (k3s : `traefik` dans `kube-system`).
+#
+# Variante nginx-ingress (annotations de l'Ingress ci-dessous, `<espace>` = celui d'Authelia) :
+#   nginx.ingress.kubernetes.io/auth-url: "http://authelia.<espace>.svc/api/authz/auth-request"
+#   nginx.ingress.kubernetes.io/auth-signin: "https://<portail d'authentification>/?rd=$scheme://$http_host$request_uri"
+#   nginx.ingress.kubernetes.io/auth-response-headers: "Remote-User"
+#   (et, si l'on veut effacer les autres noms : un `configuration-snippet` qui les vide : `proxy_set_header Remote-Groups "";` …)
+#
+# Variante Traefik (celle de l'Ingress ci-dessous, et celle de k3s ; c'est celle qui a tourné sur le miroir) : un Middleware `forwardAuth`
+# qui ne recopie que `Remote-User`, nommé dans l'annotation `router.middlewares` sous la forme `<espace>-<nom>@kubernetescrd` ;
+# `apiVersion: traefik.containo.us/v1alpha1` sur un Traefik plus ancien que la v3. Le certificat vient de cert-manager (annotation de
+# l'Ingress, ci-dessous) : le Secret `cockpit-exemple-tls` n'est pas dans ce dépôt.
+#
+# Ce qui a tourné sur le miroir : un Middleware `forwardAuth` (`authResponseHeaders: [Remote-User]`, `trustForwardHeader: false`) nommé
+# par l'Ingress, et un certificat par cert-manager. Le Middleware `sans-identite-cliente` est une précaution FACULTATIVE, NON ÉPROUVÉE
+# (V24) ; la forme exacte de l'annotation cert-manager ci-dessous est la forme usuelle, non relevée sur le miroir.
+#
+# apiVersion: traefik.io/v1alpha1
+# kind: Middleware
+# metadata:
+#   name: authelia
+#   namespace: miroir
+# spec:
+#   forwardAuth:
+#     address: http://authelia.<espace>.svc/api/authz/forward-auth
+#     trustForwardHeader: false                    # ne pas croire un X-Forwarded-* venu du client
+#     authResponseHeaders: [Remote-User]           # le nom réglé par `identite_entete`, s'il l'est
+# ---
+# apiVersion: traefik.io/v1alpha1                  # facultatif, non éprouvé : vider les en-têtes d'identité que le cockpit ne lit pas
+# kind: Middleware
+# metadata:
+#   name: sans-identite-cliente
+#   namespace: miroir
+# spec:
+#   headers:
+#     customRequestHeaders: {Remote-Groups: "", Remote-Email: "", Remote-Name: ""}   # une valeur vide retire l'en-tête (à contrôler, V24)
+# ---
+# apiVersion: networking.k8s.io/v1
+# kind: Ingress
+# metadata:
+#   name: gc-cockpit
+#   namespace: miroir
+#   annotations:                                   # propres à l'entrée web du cluster
+#     cert-manager.io/cluster-issuer: <émetteur>   # le certificat par cert-manager (nom de l'émetteur : celui du cluster)
+#     traefik.ingress.kubernetes.io/router.entrypoints: websecure
+#     # sans le Middleware facultatif : `miroir-authelia@kubernetescrd` seul
+#     traefik.ingress.kubernetes.io/router.middlewares: miroir-sans-identite-cliente@kubernetescrd,miroir-authelia@kubernetescrd
+# spec:
+#   ingressClassName: traefik
+#   tls:
+#     - hosts: [cockpit.exemple.internal]
+#       secretName: cockpit-exemple-tls            # le certificat, créé par cert-manager : pas dans ce dépôt
+#   rules:
+#     - host: cockpit.exemple.internal
+#       http:
+#         paths:
+#           - path: /
+#             pathType: Prefix
+#             backend:
+#               service: {name: gc-cockpit, port: {name: web}}

@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: commentaire-et-revision
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Le commentaire est traité comme un ordre du user : réponse dans SON fil (a1b2c3d4) par
+  planche.ts repondre --fil, puis révision 2 publiée sous le même id, avec une ligne « Retenu » pour la
+  colonne à part, les variantes écartées retirées, l'âge en heures et minutes, et un en-tête « Révision 2 »
+  qui dit ce qui a changé ; le fil traité est résolu par planche.ts resoudre.

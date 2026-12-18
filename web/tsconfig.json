@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "strict": true,
+    "noImplicitOverride": true,
+    "skipLibCheck": true,
+    "types": [],
+    "paths": { "@gc-cockpit/coeur": ["./src/coeur/index.ts"] }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "../modules/*/web/**/*.tsx", "../modules/*/web/**/*.ts", "../outils/modele/web/**/*.tsx"]
+}

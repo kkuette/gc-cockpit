@@ -1,0 +1,178 @@
+{
+  "manifeste": {
+    "nom": "maire",
+    "version": "0.14.0",
+    "description": "Conversation avec le maire : fil, appels d'outils façon CLI (images en vignette), écran interactif du terminal (/login, /model…), différences, commandes ! et /, file, tâches de fond, sous-agents, questions, approbations, pièces jointes.",
+    "coeur": 1,
+    "onglets": [
+      {
+        "id": "maire",
+        "titre": "Maire",
+        "panneau": "aucun"
+      },
+      {
+        "id": "maire-agent",
+        "titre": "Sous-agent",
+        "panneau": "fixe",
+        "cache": true
+      }
+    ],
+    "indicateur": {
+      "sujet": "indicateur",
+      "ancre": "maire/taches"
+    },
+    "panneau": {
+      "titre": "Maire"
+    }
+  },
+  "sujets": [
+    "etat",
+    "fil",
+    "taches",
+    "ecran",
+    "indicateur"
+  ],
+  "commandes": [
+    "annuler_claude",
+    "approuver",
+    "commandes",
+    "envoyer",
+    "historique",
+    "image_adresse",
+    "interrompre",
+    "modifier",
+    "modifier_claude",
+    "piece_adresse",
+    "piece_annuler",
+    "piece_debut",
+    "piece_fin",
+    "piece_morceau",
+    "precedents",
+    "repondre",
+    "retirer",
+    "sous_agent",
+    "touches"
+  ],
+  "retours": {
+    "envoyer": {
+      "status": "accepted"
+    },
+    "envoyer_commande": {
+      "status": "en_file",
+      "id": "ID8"
+    }
+  },
+  "sujets_publies": [
+    "etat",
+    "indicateur",
+    "taches"
+  ],
+  "dossier_etat": [
+    "maire/envois.jsonl",
+    "maire/file.json"
+  ],
+  "file_json": {
+    "v": 1,
+    "file": [
+      {
+        "id": "ID8",
+        "texte": "!pwd",
+        "ts": 0,
+        "etat": "attente"
+      }
+    ]
+  },
+  "envois_jsonl": [
+    {
+      "ts": 0,
+      "texte": "bonjour maire"
+    }
+  ],
+  "trames": {
+    "etat": {
+      "sid": "s1",
+      "tmux": "mayor",
+      "epoch": 0,
+      "activity": null,
+      "pending": null,
+      "question": null,
+      "error": null,
+      "api": null,
+      "ts": 0,
+      "source": "fichier",
+      "invite": null,
+      "live": {
+        "etat": "travail",
+        "depuis": null,
+        "outil": null,
+        "outil_ts": null,
+        "message": null,
+        "evenement": null,
+        "ts": null
+      },
+      "lo": 1,
+      "older": false,
+      "trop": false,
+      "e": "EPOQUE",
+      "now": 0,
+      "repos": false,
+      "file": {
+        "panneau": [
+          {
+            "id": "ID8",
+            "texte": "!pwd",
+            "ts": 0,
+            "etat": "attente",
+            "erreur": null
+          }
+        ],
+        "claude": []
+      }
+    },
+    "taches": {
+      "now": 0,
+      "taches": [],
+      "finis": [],
+      "nFinis": 0
+    },
+    "indicateur": {
+      "compte": 0,
+      "texte": "⚙ 0 en fond",
+      "titre": "0 tâche de fond en cours : ouvrir l’onglet Maire"
+    },
+    "fil": [
+      {
+        "n": 1,
+        "role": "user",
+        "text": "avant",
+        "ts": "HORODATAGE",
+        "tool": false,
+        "sys": null,
+        "e": "EPOQUE"
+      },
+      {
+        "n": 2,
+        "role": "assistant",
+        "text": "bonjour",
+        "ts": "HORODATAGE",
+        "tool": false,
+        "sys": null,
+        "e": "EPOQUE"
+      }
+    ]
+  },
+  "journal": [],
+  "requetes_gas_city": [
+    "GET /v0/city/essai/session/s1/pending",
+    "GET /v0/city/essai/session/s1/stream",
+    "POST /v0/city/essai/session/s1/submit"
+  ],
+  "soumis": [
+    {
+      "sid": "s1",
+      "corps": {
+        "message": "bonjour maire"
+      }
+    }
+  ]
+}

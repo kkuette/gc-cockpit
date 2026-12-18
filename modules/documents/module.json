@@ -1,0 +1,8 @@
+{
+  "nom": "documents",
+  "version": "0.3.1",
+  "description": "Lecteur de documents en lecture seule sous des dossiers déclarés (documents.racines ou les racines des projets, vide = inactif) : dossiers (liste, README), Markdown avec sommaire, code coloré, JSON, tableur, images, PDF, HTML, Word en page, PowerPoint en diapositives. Secrets refusés.",
+  "coeur": 1,
+  "projets": true,
+  "onglets": [{ "id": "documents", "titre": "Documents", "panneau": "fixe" }]
+}

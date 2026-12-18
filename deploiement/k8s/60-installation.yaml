@@ -1,0 +1,203 @@
+# Le conteneur ponctuel qui installe le cœur et les modules sur le volume de l'instance (Q6 de la conception ; README, « Instance en
+# conteneur », point 4). Un Job, à jouer à la main, une fois par geste : on le supprime et on le recrée pour le geste suivant.
+#
+# Noms d'exemple à remplacer (docs/deploiement-k8s.md, §1) :
+#   miroir, ville-miroir, miroir (instance), registry.example.com/gc-cockpit:REVISION
+#   GESTE : `creer` (premier jour) | `mettre-a-jour` (nouvelle image) | `revenir` (génération précédente) | `config` (seulement la config)
+#   MODULES : les modules à installer, séparés par des virgules (défaut : city,maire,planches, la ville miroir). Une instance de
+#     production en demande davantage (docs/deploiement-k8s.md, §9) ; un module qui ne vient pas du dépôt du cockpit s'ajoute par une
+#     image dérivée (deploiement/Dockerfile.ville.exemple). Même liste que `modules` de la config, sinon `creer` refuse (module absent).
+#   CLI_MODULES : ceux des modules installés dont le MAIRE lance un outil (planche.ts, question.ts, crochets) ; ils sont recopiés sur
+#     le volume de la ville (défaut : planches city maire, séparés par des espaces). `usage` n'en fait pas partie : voir plus bas.
+#   DOSSIERS_PARTAGES : dossiers de plus à créer sous `<ville>/.cockpit/` (séparés par des espaces, un nom simple chacun), pour les
+#     montages en écriture facultatifs de 40-cockpit.yaml (défaut : aucun).
+#   MAIRES : plusieurs maires, FACULTATIF (noms simples séparés par des espaces, défaut : vide, rien n'est créé). Crée, pour chacun,
+#     `<ville>/.home/<maire>/.claude/projects` : le point de montage du dossier personnel que monte 40-cockpit.yaml (`/workspace/.home/<maire>/
+#     .claude/projects`, en lecture seule, sous /workspace) ; le kubelet le créerait en root. Un nom par maire déclaré (`maire-1 maire-2
+#     maire-3` dans l'exemple), d'accord avec `MODULES` et la config (docs/deploiement-k8s.md, §10). Si la création échoue, le Job le dit
+#     et continue : le dossier se crée alors à la main (§10). RIEN d'autre n'est posé par maire : les CLI et les crochets restent une copie
+#     commune sous `<ville>/.cockpit/modules`, la `config.json` copiée porte `projets`, et les CLI reconnaissent leur maire par `$GC_AGENT`
+#     puis `$GC_TEMPLATE` rapprochés de `modele`. La commande de crochet de chaque maire, dans sa session :
+#     `node /workspace/.cockpit/modules/maire/crochets/etat.mjs <gabarit du maire> /workspace/.cockpit/crochets/<maire>`, et
+#     `question.mjs` de même.
+#   MONTAGE_VILLE_MAIRE : le chemin où le volume de la ville est monté DANS LE POD DU MAIRE (`/workspace` sous l'opérateur ; défaut
+#     `/workspace`), absolu, sans `..`, guillemet, barre oblique inverse ni caractère de contrôle (sinon le Job s'arrête, code 2, avant
+#     toute écriture). Il sert à `instance.json` (point 4) : les dossiers de config et d'état y sont consignés tels que le maire les voit.
+#   REPRISE_FILS : reprise d'une instance existante, FACULTATIF : dossier des fils de questions de l'ancienne instance, relatif au
+#     dossier de la ville (`<ville>/<ceci>`) ; son contenu est COPIÉ, sans rien écraser, dans le dossier que la nouvelle instance lit
+#     (docs/deploiement-k8s.md, §9.5). Jamais déplacé : l'ancien dossier reste intact.
+#
+# AVANT de le lancer : le Deployment du cockpit est à zéro réplique (`kubectl scale deploy/gc-cockpit --replicas=0`) : le garde de
+# l'installeur ne voit pas un cœur d'un autre espace de pid, et basculer des fichiers sous un cœur qui tourne les mélangerait.
+#
+# Ce que le Job fait :
+#  1. copie les sources de l'image (/opt/gc-cockpit, en lecture seule) vers /depot (un emptyDir écrivable) : `npm ci`, `npm run lint` et
+#     `npm run build` y tournent ; `npm test` n'y est PAS rejoué, ni les tests des modules installés : l'image les a passés à sa construction et porte la marque de ses sources
+#     (`.verifie.json`, outils/marque.ts), que l'installeur vérifie et dit dans son journal (`REJOUER=1` les rejoue tous, pour `creer` et
+#     `mettre-a-jour`). Les sources de modules de la config sont `/depot/modules`, jamais une copie de travail ;
+#  2. lance `outils/installer.sh <geste>` en mode conteneur ; `creer` pose `config.json` s'il manque (le cockpit n'a plus de jeton de navigateur : rien de secret n'est écrit ni imprimé par le Job) ;
+#  3. pour `creer` et `config` : remplace `config.json` par celui de la ConfigMap `gc-cockpit-config` (le modèle de l'instance) ;
+#  4. prépare, sur le volume de la ville, ce que le maire et le cockpit partagent (`<ville>/.cockpit/…`) : dossiers créés ICI, par
+#     l'utilisateur 10001, parce que le kubelet les créerait en root ; copie des CLI du maire (`planche.ts`, `question.ts`, crochets) ;
+#     copie en lecture de `config.json` pour ces CLI, et un `instance.json` propre au pod : `{ "instance", "config", "etat" }`, les
+#     dossiers consignés tels que VUS DU POD DU MAIRE (`$MONTAGE_VILLE_MAIRE/.cockpit/xdg-config|xdg-etat/gc-cockpit/<instance>`, #100).
+#     Les CLI les prennent s'ils existent là où elles tournent, sinon elles retombent sur `$XDG_*` puis `~` (modules/planches/lieu.ts,
+#     inchangé) ; sans `instance.json`, elles prennent l'instance `dev`. Ceux de l'installeur n'existent pas dans le pod du maire.
+# Le Job monte tout le volume de la ville en lecture-écriture : c'est un geste du maire, d'une durée de quelques minutes.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gc-cockpit-installation
+  namespace: miroir
+  labels: {app.kubernetes.io/name: gc-cockpit-installation, app.kubernetes.io/part-of: gc-cockpit}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  activeDeadlineSeconds: 1800
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: gc-cockpit-installation, app.kubernetes.io/part-of: gc-cockpit}
+    spec:
+      restartPolicy: Never
+      # Registre privé : le Secret `kubernetes.io/dockerconfigjson` de l'espace de noms qui donne le droit de tirer l'image du cockpit (et,
+      # dans le Deployment, celle du relais). Décommenter et nommer le Secret ; le même nom dans 40-cockpit.yaml et 60-installation.yaml.
+      # imagePullSecrets: [{name: registre-prive}]
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: installer
+          image: registry.example.com/gc-cockpit:REVISION
+          command: ["/bin/sh", "-ceu"]
+          args:
+            - |
+              GESTE="${GESTE:?}"; INSTANCE=miroir; VILLE=ville-miroir
+              MODULES="${MODULES:-city,maire,planches}"
+              CLI_MODULES="${CLI_MODULES:-planches city maire}"
+              # MONTAGE_VILLE_MAIRE : début
+              # Où le pod du maire voit le volume de la ville : jugé ICI, avant `cp -R` et l'installeur, pour qu'un refus ne laisse rien
+              # d'écrit. Les messages nomment le réglage, jamais sa valeur. `case` à classe POSIX et non `grep` : `grep` juge ligne par
+              # ligne, un saut de ligne passerait et `instance.json` serait un JSON invalide.
+              MONTAGE_VILLE_MAIRE="${MONTAGE_VILLE_MAIRE:-/workspace}"
+              case "$MONTAGE_VILLE_MAIRE" in
+                /*) ;;
+                *) echo "MONTAGE_VILLE_MAIRE : chemin absolu attendu" >&2; exit 2 ;;
+              esac
+              case "$MONTAGE_VILLE_MAIRE" in
+                *..*|*'"'*|*\\*) echo "MONTAGE_VILLE_MAIRE : ni .., ni guillemet, ni barre oblique inverse" >&2; exit 2 ;;
+              esac
+              case "$MONTAGE_VILLE_MAIRE" in
+                *[[:cntrl:]]*) echo "MONTAGE_VILLE_MAIRE : caractère de contrôle refusé" >&2; exit 2 ;;
+              esac
+              # Sans barre finale ; `/` seul donne `M` vide, donc `/.cockpit/…` (accepté).
+              M="${MONTAGE_VILLE_MAIRE%/}"
+              CONFIG_MAIRE="$M/.cockpit/xdg-config/gc-cockpit/$INSTANCE"
+              ETAT_MAIRE="$M/.cockpit/xdg-etat/gc-cockpit/$INSTANCE"
+              # MONTAGE_VILLE_MAIRE : fin
+              # -R et non -a : le dossier /depot (un emptyDir) appartient à root, on ne peut pas y reporter les dates (vu sur un cluster).
+              cp -R /opt/gc-cockpit/. /depot/
+              cd /depot
+              CONF="$XDG_CONFIG_HOME/gc-cockpit/$INSTANCE/config.json"
+              case "$GESTE" in
+                creer)
+                  outils/installer.sh creer "$INSTANCE" --service conteneur --depot /depot --modules "$MODULES" ${REJOUER:+--rejouer-les-tests}
+                  cp /modele/config.json "$CONF" ;;
+                mettre-a-jour) outils/installer.sh mettre-a-jour "$INSTANCE" --depot /depot --modules "$MODULES" ${REJOUER:+--rejouer-les-tests} ;;
+                revenir)       outils/installer.sh revenir "$INSTANCE" --depot /depot ;;
+                config)        cp /modele/config.json "$CONF" ;;
+                *) echo "GESTE inconnu : $GESTE" >&2; exit 2 ;;
+              esac
+              # Le partage avec la ville : créé ici, par 10001.
+              V=/volume/cities/$VILLE/.cockpit
+              mkdir -p "$V/planches" "$V/crochets" "$V/xdg-config/gc-cockpit/$INSTANCE" "$V/xdg-etat/gc-cockpit/$INSTANCE/questions" "$V/modules"
+              # Dossiers de plus, nommés par DOSSIERS_PARTAGES (un nom simple : ni `/` ni `..`, jamais un chemin).
+              for d in ${DOSSIERS_PARTAGES:-}; do
+                case "$d" in ""|.|..|*/*|.*) echo "DOSSIERS_PARTAGES : nom simple attendu : $d" >&2; exit 2 ;; esac
+                mkdir -p "$V/$d"
+              done
+              # MAIRES : début
+              # Le point de montage du dossier personnel de chaque maire (40-cockpit.yaml) : d'abord tous les noms jugés (un nom simple : ni `/`
+              # ni `..`, jamais un chemin), puis la création. Un échec de création est dit sans arrêter le Job : le message nomme le maire,
+              # jamais un chemin réel.
+              for m in ${MAIRES:-}; do
+                case "$m" in ""|.|..|*/*|.*) echo "MAIRES : nom simple attendu : $m" >&2; exit 2 ;; esac
+              done
+              for m in ${MAIRES:-}; do
+                mkdir -p "/volume/cities/$VILLE/.home/$m/.claude/projects" 2>/dev/null || echo "MAIRES : point de montage non créé pour $m : à créer à la main (docs/deploiement-k8s.md, §10)" >&2
+              done
+              # MAIRES : fin
+              mkdir -p /volume/home/.claude/projects
+              mkdir -p "/state/etat/gc-cockpit/$INSTANCE/questions"
+              cp "$CONF" "$V/xdg-config/gc-cockpit/$INSTANCE/config.json"
+              # `planche.ts` et `question.ts` déduisent le nom d'instance de `<dossier des modules>/../instance.json` : sans lui, elles
+              # retombent sur l'instance « dev » et écrivent hors des dossiers que le cockpit lit. À chaque geste, pas seulement `creer`.
+              # Le fichier du pod consigne l'instance et les dossiers `config` et `etat` TELS QUE LE POD DU MAIRE LES VOIT (ceux de
+              # l'installeur sont ceux du cockpit, absents d'ici) : `$MONTAGE_VILLE_MAIRE/.cockpit/xdg-config|xdg-etat/gc-cockpit/<instance>`,
+              # c'est-à-dire la copie de `config.json` et le dossier d'état créés plus haut sur le volume. Une CLI ne les prend que s'ils
+              # existent là où elle tourne (lieu.ts) ; sinon elle retombe sur XDG_CONFIG_HOME / XDG_STATE_HOME, puis sur ~ (V11, V12).
+              # Les valeurs sont jugées plus haut (ni guillemet, ni barre oblique inverse, ni caractère de contrôle) : JSON valide.
+              printf '{"instance":"%s","config":"%s","etat":"%s"}\n' "$INSTANCE" "$CONFIG_MAIRE" "$ETAT_MAIRE" > "$V/instance.json"
+              # Les CLI que le maire lance (planche.ts, question.ts, etat.mjs) : une copie des modules installés, sur le volume de la ville.
+              if [ "$GESTE" != config ]; then
+                for m in $CLI_MODULES; do
+                  rm -rf "$V/modules/$m.nouveau"
+                  cp -a "$XDG_DATA_HOME/gc-cockpit/$INSTANCE/modules/$m" "$V/modules/$m.nouveau"
+                  rm -rf "$V/modules/$m"; mv "$V/modules/$m.nouveau" "$V/modules/$m"
+                done
+                # La ligne d'état de Claude Code (module `usage`) : `outils/ligne-etat-usage.ts` importe `../modules/usage/releve.ts`, donc les
+                # deux fichiers gardent leur place relative sur le volume de la ville (`<ville>/.cockpit/outils`, `<ville>/.cockpit/modules/usage`).
+                case ",$MODULES," in
+                  *,usage,*)
+                    mkdir -p "$V/outils" "$V/modules/usage"
+                    cp /depot/outils/ligne-etat-usage.ts "$V/outils/ligne-etat-usage.ts"
+                    cp /depot/modules/usage/releve.ts "$V/modules/usage/releve.ts" ;;
+                esac
+              fi
+              # Reprise (facultative) : les fils de questions de l'ancienne instance, copiés sans rien écraser (`-n`) ; jamais déplacés.
+              # (`-n` rend 0 quand il saute un fichier avec le coreutils de l'image, bookworm 9.1 ; `--update=none` n'y existe pas encore. Une image
+              # sur une autre base : vérifier ce code de retour, sous `sh -e` un échec ici arrêterait le Job.)
+              if [ -n "${REPRISE_FILS:-}" ]; then
+                case "$REPRISE_FILS" in /*|*..*) echo "REPRISE_FILS : chemin relatif à la ville, sans .. : $REPRISE_FILS" >&2; exit 2 ;; esac
+                SRC="/volume/cities/$VILLE/$REPRISE_FILS"
+                test -d "$SRC" || { echo "REPRISE_FILS : dossier absent : $REPRISE_FILS" >&2; exit 2; }
+                cp -a -n "$SRC/." "$V/xdg-etat/gc-cockpit/$INSTANCE/questions/"
+                echo "reprise : $(ls "$V/xdg-etat/gc-cockpit/$INSTANCE/questions" | wc -l) entrées dans les fils de la nouvelle instance"
+              fi
+              outils/installer.sh version "$INSTANCE" || true
+          env:
+            - {name: GESTE, value: creer}
+            - {name: MODULES, value: "city,maire,planches"} # production : voir docs/deploiement-k8s.md, §9 (config.production.exemple.json)
+            - {name: CLI_MODULES, value: "planches city maire"}
+            - {name: MONTAGE_VILLE_MAIRE, value: /workspace} # où le pod du maire monte le volume de la ville (sous l'opérateur)
+            - {name: DOSSIERS_PARTAGES, value: ""} # ex. "questions-maire" (montage facultatif de 40-cockpit.yaml)
+            - {name: MAIRES, value: ""} # ex. "maire-1 maire-2 maire-3" : un dossier personnel par maire (§10 du guide)
+            - {name: REPRISE_FILS, value: ""} # ex. ".cockpit/ancien/questions" : reprise d'une instance existante, §9.5
+            - {name: REJOUER, value: ""} # non vide : rejouer `npm test` dans le pod malgré la marque de l'image
+            - {name: HOME, value: /state/home}
+            - {name: XDG_CONFIG_HOME, value: /state/config}
+            - {name: XDG_DATA_HOME, value: /state/data}
+            - {name: XDG_STATE_HOME, value: /state/etat}
+            - {name: XDG_CACHE_HOME, value: /state/cache}
+            - {name: TMPDIR, value: /tmp}
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {memory: 3Gi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: etat, mountPath: /state}
+            - {name: ville, mountPath: /volume}
+            - {name: modele, mountPath: /modele, readOnly: true}
+            - {name: depot, mountPath: /depot}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: etat, persistentVolumeClaim: {claimName: gc-cockpit-etat}}
+        - {name: ville, persistentVolumeClaim: {claimName: data-ville-miroir-0}}
+        - {name: modele, configMap: {name: gc-cockpit-config}}
+        - {name: depot, emptyDir: {sizeLimit: 2Gi}}
+        - {name: tmp, emptyDir: {sizeLimit: 1Gi}}
